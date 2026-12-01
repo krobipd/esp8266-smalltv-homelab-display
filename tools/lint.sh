@@ -8,11 +8,13 @@
 # Werkzeug nutzlos gemacht -- eine Liste, die niemand liest, findet nichts.
 set -euo pipefail
 BASIS="$(cd "$(dirname "$0")/.." && pwd)"
-PIO="${PIO:-$HOME/Library/Python/3.9/bin/pio}"
-
-if [ ! -x "$PIO" ]; then
-    PIO="$(command -v pio || true)"
-fi
+# PIO darf ein Pfad oder ein Befehlsname sein (die CI setzt PIO=pio); ohne Angabe gilt
+# pio aus dem PATH.
+PIO="${PIO:-pio}"
+case "$PIO" in
+    */*) ;;
+    *) PIO="$(command -v "$PIO" || true)" ;;
+esac
 if [ -z "$PIO" ] || [ ! -x "$PIO" ]; then
     echo "FEHLER: pio nicht gefunden. PIO=<pfad> setzen oder PlatformIO installieren."
     exit 1
