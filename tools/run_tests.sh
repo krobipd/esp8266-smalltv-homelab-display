@@ -18,6 +18,9 @@ fi
 # Uebersetzte Testprogramme in einen eigenen Ordner, der am Ende -- auch im Fehlerfall --
 # wieder verschwindet; ebenso ein gestarteter Mock. EIN trap fuer beides, sonst ersetzt
 # der zweite den ersten.
+# Python soll keine __pycache__-Ordner ins Repo schreiben (der Grenzwert-Abgleich
+# importiert tools/mock_api.py) -- sonst ist der Baum nach jedem Lauf schmutzig.
+export PYTHONDONTWRITEBYTECODE=1
 TMP="$(mktemp -d)"
 MOCK_PID=""
 aufraeumen() {
