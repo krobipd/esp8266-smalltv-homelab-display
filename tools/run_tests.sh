@@ -21,17 +21,19 @@ fi
 # Mit JEDEM verfuegbaren Compiler: clang und gcc warnen unterschiedlich, und mit -Werror
 # heisst das, dass ein Fehler bei nur einem von beiden auffaellt. Genau so ist v0.4.2 in
 # der CI gescheitert, waehrend lokal (nur clang) alles gruen war.
+# Dieselbe Binaerdatei nicht zweimal ("c++" ist auf Linux g++, auf macOS clang++): Doppelte
+# an der echten Datei erkennen, aufrufen aber ueber den gefundenen Pfad. Das Ziel eines
+# Links kann relativ sein ("../lib/llvm-19/bin/clang++"), und clang++ endet als Link auf
+# "clang" -- unter diesem Namen ist es der C-Treiber, und jeder Test scheitert beim Linken.
 UEBERSETZER=""
-for c in c++ g++ clang++; do
-    if command -v "$c" >/dev/null 2>&1; then
-        # Dieselbe Binaerdatei nicht zweimal: "c++" ist auf macOS clang++, auf Linux g++.
-        pfad="$(command -v "$c")"
-        ziel="$(readlink "$pfad" 2>/dev/null || echo "$pfad")"
-        case " $UEBERSETZER " in
-            *" $ziel "*) ;;
-            *) UEBERSETZER="$UEBERSETZER $ziel" ;;
-        esac
-    fi
+GESEHEN=""
+for c in g++ clang++ c++; do
+    command -v "$c" >/dev/null 2>&1 || continue
+    pfad="$(command -v "$c")"
+    echt="$(realpath "$pfad" 2>/dev/null || echo "$pfad")"
+    case " $GESEHEN " in *" $echt "*) continue ;; esac
+    GESEHEN="$GESEHEN $echt"
+    UEBERSETZER="$UEBERSETZER $pfad"
 done
 if [ -z "$UEBERSETZER" ]; then
     echo "FEHLER: kein C++-Compiler gefunden."
@@ -89,9 +91,17 @@ python3 "$BASIS/tests/tools/test_fs_kennung.py"
 # Fliesskomma-printf zieht rund 4 KB Programmspeicher nach sich; ein post-Skript
 # haelt es draussen (scripts/strip_float_printf.py). Kommt es zurueck, faellt es hier
 # auf statt erst bei der naechsten Speicherknappheit (N24).
-NM="$HOME/.platformio/packages/toolchain-xtensa/bin/xtensa-lx106-elf-nm"
+# nm liegt dort, wo PlatformIO seine Pakete hat -- PLATFORMIO_CORE_DIR, sonst ~/.platformio.
+# Ist ein Abbild gebaut, aber nm nicht auffindbar, ist das ein Fehler und kein stilles
+# Ueberspringen: Sonst meldet die Kette gruen, ohne diese Pruefung gemacht zu haben.
+NM="${PLATFORMIO_CORE_DIR:-$HOME/.platformio}/packages/toolchain-xtensa/bin/xtensa-lx106-elf-nm"
 ELF="$BASIS/firmware/.pio/build/esp12e/firmware.elf"
-if [ -x "$NM" ] && [ -f "$ELF" ]; then
+if [ ! -f "$ELF" ]; then
+    echo "Abbild: Fliesskomma-printf-Pruefung uebersprungen (kein firmware.elf -- erst 'pio run')"
+elif [ ! -x "$NM" ]; then
+    echo "FEHLER: nm nicht gefunden ($NM) -- PLATFORMIO_CORE_DIR pruefen."
+    exit 1
+else
     if "$NM" "$ELF" | grep -q "_printf_float"; then
         echo "FEHLER: Fliesskomma-printf ist wieder im Abbild."
         exit 1
