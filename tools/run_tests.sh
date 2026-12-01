@@ -91,23 +91,28 @@ python3 "$BASIS/tests/tools/test_fs_kennung.py"
 # Fliesskomma-printf zieht rund 4 KB Programmspeicher nach sich; ein post-Skript
 # haelt es draussen (scripts/strip_float_printf.py). Kommt es zurueck, faellt es hier
 # auf statt erst bei der naechsten Speicherknappheit (N24).
+# Kein Ueberspringen: Fehlt das Abbild oder nm, bricht die Kette ab -- sonst meldet sie
+# gruen, ohne diese Pruefung gemacht zu haben. (PlatformIO leert den Build-Ordner, sobald
+# sich die Menge der Quelldateien aendert -- auch bei 'pio check'; danach liegt dort kein
+# Abbild.) Ein Zeitvergleich Abbild <-> Quellen taugt NICHT als Veraltet-Pruefung: SCons
+# entscheidet nach Inhalt, eine nur angefasste Datei loest keinen Neubau aus, und die Kette
+# liesse sich mit 'pio run' nicht mehr gruen bekommen.
 # nm liegt dort, wo PlatformIO seine Pakete hat -- PLATFORMIO_CORE_DIR, sonst ~/.platformio.
-# Ist ein Abbild gebaut, aber nm nicht auffindbar, ist das ein Fehler und kein stilles
-# Ueberspringen: Sonst meldet die Kette gruen, ohne diese Pruefung gemacht zu haben.
 NM="${PLATFORMIO_CORE_DIR:-$HOME/.platformio}/packages/toolchain-xtensa/bin/xtensa-lx106-elf-nm"
 ELF="$BASIS/firmware/.pio/build/esp12e/firmware.elf"
 if [ ! -f "$ELF" ]; then
-    echo "Abbild: Fliesskomma-printf-Pruefung uebersprungen (kein firmware.elf -- erst 'pio run')"
-elif [ ! -x "$NM" ]; then
+    echo "FEHLER: firmware.elf fehlt ($ELF) -- einmal 'pio run' bauen."
+    exit 1
+fi
+if [ ! -x "$NM" ]; then
     echo "FEHLER: nm nicht gefunden ($NM) -- PLATFORMIO_CORE_DIR pruefen."
     exit 1
-else
-    if "$NM" "$ELF" | grep -q "_printf_float"; then
-        echo "FEHLER: Fliesskomma-printf ist wieder im Abbild."
-        exit 1
-    fi
-    echo "Abbild: kein Fliesskomma-printf"
 fi
+if "$NM" "$ELF" | grep -q "_printf_float"; then
+    echo "FEHLER: Fliesskomma-printf ist wieder im Abbild."
+    exit 1
+fi
+echo "Abbild: kein Fliesskomma-printf"
 
 "$BASIS/tools/check_web.sh"
 
