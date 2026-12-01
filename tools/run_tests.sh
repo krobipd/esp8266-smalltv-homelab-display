@@ -15,6 +15,20 @@ if [ ! -d "$ARDUINOJSON" ]; then
     exit 1
 fi
 
+# Uebersetzte Testprogramme in einen eigenen Ordner, der am Ende -- auch im Fehlerfall --
+# wieder verschwindet; ebenso ein gestarteter Mock. EIN trap fuer beides, sonst ersetzt
+# der zweite den ersten.
+# Python soll keine __pycache__-Ordner ins Repo schreiben (der Grenzwert-Abgleich
+# importiert tools/mock_api.py) -- sonst ist der Baum nach jedem Lauf schmutzig.
+export PYTHONDONTWRITEBYTECODE=1
+TMP="$(mktemp -d)"
+MOCK_PID=""
+aufraeumen() {
+    if [ -n "$MOCK_PID" ]; then kill "$MOCK_PID" 2>/dev/null || true; fi
+    rm -rf "$TMP"
+}
+trap aufraeumen EXIT
+
 # Mit Sanitizern und Warnungen als Fehler: Die Logik dieses Projekts rechnet mit
 # rohen Puffern (char[24], memcpy, snprintf). Ein Ueberlauf faellt auf dem Host sonst
 # gar nicht auf und schlaegt erst auf dem Geraet zu -- dort ohne Fehlermeldung.
@@ -44,8 +58,8 @@ for CXX in $UEBERSETZER; do
     for t in util extract config httpcache abbild; do
         "$CXX" -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined \
             -fno-omit-frame-pointer -I "$ARDUINOJSON" \
-            "$BASIS/tests/host/test_$t.cpp" -o "/tmp/smalltv-$t"
-        "/tmp/smalltv-$t"
+            "$BASIS/tests/host/test_$t.cpp" -o "$TMP/$t"
+        "$TMP/$t"
     done
     # Der SlotStore braucht zusaetzlich die Dateisystem-Attrappe (tests/host/attrappe):
     # Er ist die einzige Stelle, an der ueber den VERBLEIB der Einrichtung entschieden
@@ -54,16 +68,16 @@ for CXX in $UEBERSETZER; do
     "$CXX" -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined \
         -fno-omit-frame-pointer -I "$ARDUINOJSON" -I "$BASIS/firmware/include" \
         -I "$BASIS/tests/host/attrappe" \
-        "$BASIS/tests/host/test_slotstore.cpp" -o /tmp/smalltv-slotstore
-    /tmp/smalltv-slotstore
+        "$BASIS/tests/host/test_slotstore.cpp" -o "$TMP/slotstore"
+    "$TMP/slotstore"
     # SecureStorage entscheidet, ob der Sektor mit den WLAN-Zugangsdaten ueberschrieben
     # wird -- das einzige Exemplar auf dem Geraet. Bis v0.5.6 tat er das bei JEDEM
     # Lesefehler, und kein Test hat es je bemerkt.
     "$CXX" -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined \
         -fno-omit-frame-pointer -DARDUINOJSON_ENABLE_ARDUINO_STRING=1 -I "$ARDUINOJSON" \
         -I "$BASIS/firmware/include" -I "$BASIS/tests/host/attrappe" \
-        "$BASIS/tests/host/test_securestorage.cpp" -o /tmp/smalltv-securestorage
-    /tmp/smalltv-securestorage
+        "$BASIS/tests/host/test_securestorage.cpp" -o "$TMP/securestorage"
+    "$TMP/securestorage"
     echo "Host-Tests: 7x OK mit $(basename "$CXX") (Sanitizer, Warnungen als Fehler)"
 done
 
@@ -71,8 +85,8 @@ done
 # Tabelle, die Oberflaeche bekommt sie vom Geraet. Laufen Firmware und Mock auseinander,
 # lehnte das Geraet ab, was der Mock durchwinkt -- und der Test verbaerge genau das (B8).
 c++ -std=c++17 -Wall -Wextra -Werror -I "$ARDUINOJSON" \
-    "$BASIS/tests/host/limits_dump.cpp" -o /tmp/smalltv-limits
-FIRMWARE_LIMITS="$(/tmp/smalltv-limits)"
+    "$BASIS/tests/host/limits_dump.cpp" -o "$TMP/limits"
+FIRMWARE_LIMITS="$("$TMP/limits")"
 MOCK_LIMITS="$(cd "$BASIS" && python3 -c 'import json,sys; sys.path.insert(0,"tools"); import mock_api; print(json.dumps(mock_api.LIMITS))')"
 if ! python3 -c "import json,sys; a=json.loads(sys.argv[1]); b=json.loads(sys.argv[2]); sys.exit(0 if a==b else 1)" \
         "$FIRMWARE_LIMITS" "$MOCK_LIMITS"; then
@@ -158,7 +172,6 @@ if lsof -iTCP:8099 -sTCP:LISTEN >/dev/null 2>&1; then
 fi
 python3 "$BASIS/tools/mock_api.py" >/dev/null 2>&1 &
 MOCK_PID=$!
-trap 'kill $MOCK_PID 2>/dev/null || true' EXIT
 for _ in $(seq 1 30); do
     curl -s -o /dev/null -m 1 http://127.0.0.1:8099/api/v1/slots && break
     sleep 0.2
@@ -182,5 +195,5 @@ node "$BASIS/tests/web/test_cache.mjs"
 # Das Geraet muss die Abbild-Art selbst pruefen -- gegen den Mock, weil dafuer eine
 # echte HTTP-Anfrage mit multipart-Koerper noetig ist.
 node "$BASIS/tests/web/test_ota_ablehnung.mjs"
-kill $MOCK_PID 2>/dev/null || true
-trap - EXIT
+kill "$MOCK_PID" 2>/dev/null || true
+MOCK_PID=""
