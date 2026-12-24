@@ -27,7 +27,7 @@ function anmeldungHandler() {
         const res = await fetch("/api/v1/token/check");
         this.schutzAktiv = res.status === 401;
       } catch (e) {
-        this.meldung = "Gerät nicht erreichbar.";
+        this.meldung = T("Device not reachable.");
         return;
       }
       this.geprueft = true;
@@ -41,20 +41,20 @@ function anmeldungHandler() {
       this.passwort = gespeichert;
       this.angemeldet = !!gespeichert;
       this.meldung = gespeichert
-        ? "Angemeldet — das Passwort ist in diesem Browser gespeichert."
-        : "Nicht angemeldet.";
+        ? T("Signed in. The password is saved in this browser.")
+        : T("Not signed in.");
     },
 
     async anmelden() {
       const eingabe = this.passwort.trim();
 
       if (!eingabe) {
-        this.meldung = "Bitte ein Passwort eingeben.";
+        this.meldung = T("Please enter a password.");
         return;
       }
 
       this.laeuft = true;
-      this.meldung = "Passwort wird geprüft…";
+      this.meldung = T("Checking the password…");
 
       try {
         // Erst beim Geraet nachfragen, dann speichern -- ein falsches Passwort
@@ -65,15 +65,15 @@ function anmeldungHandler() {
         });
         if (!res.ok) {
           this.meldung =
-            res.status === 401 ? "Falsches Passwort." : "Prüfung fehlgeschlagen.";
+            res.status === 401 ? T("Wrong password.") : T("The check failed.");
           return;
         }
 
         localStorage.setItem(speicherSchluessel, eingabe);
         this.angemeldet = true;
-        this.meldung = "Angemeldet.";
+        this.meldung = T("Signed in.");
       } catch (e) {
-        this.meldung = "Gerät nicht erreichbar.";
+        this.meldung = T("Device not reachable.");
       } finally {
         this.laeuft = false;
       }
@@ -86,19 +86,19 @@ function anmeldungHandler() {
       const neu = this.neuesPasswort.trim();
 
       if (!neu) {
-        this.aenderMeldung = "Bitte ein Passwort eingeben.";
+        this.aenderMeldung = T("Please enter a password.");
         return;
       }
       // Der Browser schickt das Passwort im Anmeldekopf, und dort gibt es nur Latin-1 --
       // gespeichert wird es als UTF-8. Ein Umlaut passt dann nie mehr zusammen: ausgesperrt.
       if (/[^\x20-\x7e]/.test(neu)) {
         this.aenderMeldung =
-          "Bitte nur Buchstaben, Ziffern und Zeichen ohne Umlaute — im Anmeldekopf lassen sich Umlaute nicht übertragen.";
+          T("Please use only letters, digits and characters without accents or umlauts, others cannot be sent when signing in.");
         return;
       }
 
       this.laeuft = true;
-      this.aenderMeldung = "Passwort wird gespeichert…";
+      this.aenderMeldung = T("Saving the password…");
 
       try {
         const res = await apiFetch("/api/v1/token/save", {
@@ -108,10 +108,10 @@ function anmeldungHandler() {
         });
 
         if (!res.ok) {
-          let text = "Speichern fehlgeschlagen.";
+          let text = T("Saving failed.");
           try {
             const data = await res.json();
-            text = data.message || data.error || text;
+            text = T(data.message || data.error || text);
           } catch (e) {
             // Antwort ohne JSON: Standardtext behalten
           }
@@ -124,17 +124,17 @@ function anmeldungHandler() {
         this.neuesPasswort = "";
         this.schutzAktiv = true;
         this.angemeldet = true;
-        this.aenderMeldung = "Passwort gespeichert — der Schutz ist aktiv.";
-        this.meldung = "Angemeldet.";
+        this.aenderMeldung = T("Password saved. Protection is on.");
+        this.meldung = T("Signed in.");
       } catch (e) {
-        this.aenderMeldung = "Gerät nicht erreichbar.";
+        this.aenderMeldung = T("Device not reachable.");
       } finally {
         this.laeuft = false;
       }
     },
 
     async schutzAufheben() {
-      if (!confirm("Passwortschutz wirklich aufheben? Das Gerät ist dann ohne Anmeldung bedienbar.")) {
+      if (!confirm(T("Really turn password protection off? The device can then be used without signing in."))) {
         return;
       }
       this.laeuft = true;
@@ -145,7 +145,7 @@ function anmeldungHandler() {
           body: JSON.stringify({ token: "" }),
         });
         if (!res.ok) {
-          this.aenderMeldung = "Aufheben fehlgeschlagen.";
+          this.aenderMeldung = T("Turning it off failed.");
           return;
         }
         localStorage.removeItem(speicherSchluessel);
@@ -154,9 +154,9 @@ function anmeldungHandler() {
         this.schutzAktiv = false;
         this.angemeldet = false;
         this.meldung = "";
-        this.aenderMeldung = "Passwortschutz aufgehoben.";
+        this.aenderMeldung = T("Password protection is off.");
       } catch (e) {
-        this.aenderMeldung = "Gerät nicht erreichbar.";
+        this.aenderMeldung = T("Device not reachable.");
       } finally {
         this.laeuft = false;
       }
@@ -167,7 +167,7 @@ function anmeldungHandler() {
       this.passwort = "";
       this.neuesPasswort = "";
       this.angemeldet = false;
-      this.meldung = "Abgemeldet.";
+      this.meldung = T("Signed out.");
     },
   };
 }

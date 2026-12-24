@@ -1,123 +1,125 @@
-# Bauen, testen, aufspielen
+# Building, testing, installing
 
-## Voraussetzungen
+[Deutsch](BUILD.de.md)
 
-- **PlatformIO** (`pip install platformio`) — Toolchain und ESP8266-Core holt es selbst
-- `c++` (C++17), `node`, `python3` für die gerätelose Testkette
-- **kein** Löten, **kein** serieller Anschluss — alles läuft über den Browser
+## Requirements
 
-## Bauen
+- **PlatformIO** (`pip install platformio`), it downloads the toolchain and the ESP8266 core itself
+- `c++` (C++17), `node` and `python3` for the tests, which need no device
+- **no** soldering and **no** serial connection, everything runs in the browser
+
+## Building
 
 ```sh
 cd firmware
-pio run                 # Firmware  -> .pio/build/esp12e/firmware.bin
-pio run -t buildfs      # Dateisystem -> .pio/build/esp12e/littlefs.bin
+pio run                 # firmware    -> .pio/build/esp12e/firmware.bin
+pio run -t buildfs      # file system -> .pio/build/esp12e/littlefs.bin
 ```
 
-Die Version kommt aus **`firmware/VERSION`** (nicht aus git). `scripts/git_version.py`
-erzeugt daraus vor jedem Build `include/project_version.h`. Die Version steckt außerdem in
-der Cache-Kennung jeder ausgelieferten Datei — **wer die Oberfläche ändert, zieht die
-VERSION mit**, sonst hält ein Browser die alte Fassung für gültig.
+The version comes from **`firmware/VERSION`** (not from git). `scripts/git_version.py` turns it into
+`include/project_version.h` before every build. The cache identifier of the files served by the device
+depends on the content of the file system instead: every changed web interface gets a new one when it is
+built.
 
-## Paket schnüren
+## Making a package
 
 ```sh
-tools/paket.sh          # -> dist/<VERSION>/ mit beiden Abbildern + SHA256SUMS.txt
+tools/paket.sh          # -> dist/<VERSION>/ with both images and SHA256SUMS.txt
 ```
 
-Denselben Schritt macht die CI. Die Testkette prüft die Abbild-Erkennung gegen **genau
-diese** Dateien — nicht gegen nachgebaute Kopfbytes.
+The CI runs the same step. The tests check the image detection against **exactly these** files, not
+against made-up header bytes.
 
-## Testen (ohne Gerät)
+## Testing (without a device)
 
 ```sh
 tools/run_tests.sh
 ```
 
-Die Kette in dieser Reihenfolge:
+The main steps:
 
-| Schritt | Was er prüft |
+| Step | What it checks |
 |---|---|
-| **Host-Tests** (`tests/host/*.cpp`) | die gesamte Logik: Konfigurations-Codec, Wert-Extraktion, Schwellen, Zeitarithmetik, Kachelgeometrie, Cache-Kennungen, Abbild-Erkennung |
-| **`check_web.sh`** | Syntax jeder JS-Datei und des Mocks — ein falsches Anführungszeichen legt sonst eine ganze Seite lahm, ohne dass ein Build es merkt |
-| **`test_slots_payload.mjs`** | was die Werte-Seite wirklich sendet |
-| **`test_ota_erkennung.mjs`** | Firmware/Dateisystem-Erkennung gegen die echten Abbilder aus `dist/` |
-| **`test_sicherung.mjs`** | Sichern/Wiederherstellen gegen den Mock |
-| **`test_cache.mjs`** | Cache-Kopfzeilen und `304`-Antworten |
-| **`test_ota_ablehnung.mjs`** | dass das Gerät ein falsch zugeordnetes Abbild ablehnt |
+| **host tests** (`tests/host/*.cpp`) | the logic: configuration codec, value extraction, thresholds, time arithmetic, tile geometry, cache identifiers, image detection |
+| **`check_web.sh`** | syntax of every JS file and of the mock. One wrong quotation mark can disable a whole page without any build noticing |
+| **`check_texte.py`** | every text of the web interface has a German version, the mock answers word for word like the firmware |
+| **`test_slots_payload.mjs`** | what the values page really sends |
+| **`test_ota_erkennung.mjs`** | firmware/file system detection against the real images from `dist/` |
+| **`test_sicherung.mjs`** | backup and restore against the mock |
+| **`test_cache.mjs`** | cache headers and `304` answers |
+| **`test_ota_ablehnung.mjs`** | that the device rejects an image sent to the wrong place |
 
-Oberfläche ohne Hardware ansehen und bedienen:
+To see and use the web interface without hardware:
 
 ```sh
 python3 tools/mock_api.py     # http://127.0.0.1:8099/
 ```
 
-Der Mock bildet **alle** Endpunkte und Antwortformate der Firmware nach, inklusive der
-Ablehnungen. Wer einen Endpunkt in der Firmware ändert, zieht den Mock mit — ein Mock, der
-weniger verlangt als das Gerät, verbirgt genau die Fehler, für die er da ist.
+The mock reproduces **all** endpoints and answer formats of the firmware, including the rejections. If
+you change an endpoint in the firmware, change the mock as well: a mock that demands less than the device
+hides exactly the errors it is there for.
 
-## Aufspielen
+## Installing
 
-**Es sind immer zwei Dateien.** `firmware.bin` ist das Programm, `littlefs.bin` die
-Oberfläche. Ohne die zweite gibt es keine Weboberfläche.
+**There are always two files.** `smalltv-firmware.bin` is the program, `smalltv-littlefs.bin` the web
+interface. Without the second one there is no web interface.
 
-### Erstinstallation (Werksfirmware)
+### First installation (original firmware)
 
-1. Mit dem WLAN des Geräts verbinden, Werks-Update-Seite öffnen
-   (`http://192.168.4.1/update` bzw. `/legacyupdate`).
-2. **Firmware** hochladen (`smalltv-firmware-*.bin`) → Neustart.
-3. **Dateisystem** hochladen (`smalltv-littlefs-*.bin`) → Neustart.
-4. `http://192.168.4.1` → Seite **WLAN** → Heimnetz eintragen.
+1. Connect to the Wi-Fi of the device and open the update page of the original firmware
+   (`http://192.168.4.1/update` or `/legacyupdate`).
+2. Upload the **firmware** (`smalltv-firmware.bin`) → restart.
+3. Upload the **file system** (`smalltv-littlefs.bin`) → restart.
+4. `http://192.168.4.1` → page **Wi-Fi** → enter your home network.
 
-### Update einer laufenden Installation
+### Updating a running installation
 
-Seite **Update** auf dem Gerät. Sie erkennt selbst, welche Sorte Abbild man ausgewählt hat,
-und zeigt es an („Erkannt: Firmware" / „Erkannt: Oberfläche (Dateisystem)"). Das Gerät prüft
-es unabhängig davon noch einmal und lehnt die falsche Sorte ab, bevor es schreibt.
+Use the page **Update** on the device. It recognizes by itself which kind of image you have chosen and
+shows it ("Recognized: Firmware" / "Recognized: Web interface (file system)"). The device checks it again
+on its own and rejects the wrong kind before it writes.
 
-Seit v0.3.2 verlangt das Gerät für ein **Firmware**-Abbild zusätzlich die MD5-Prüfsumme
-(Kopfzeile `X-Abbild-MD5`) und aktiviert nur ein Abbild, dessen Summe stimmt — der Updater
-selbst prüft nur das erste Byte, und ein unvollständiges Programm wäre ohne Rollback ein
-Brick. Die Update-Seite rechnet die Summe selbst; ohne Browser (`MD5SUMS.txt` liegt im Paket):
+Since v0.3.2 the device also requires the MD5 checksum for a **firmware** image (header `X-Abbild-MD5`)
+and only activates an image whose checksum matches. The updater itself only checks the first byte, and an
+incomplete program would be a brick without rollback. The update page calculates the checksum by itself.
+Without a browser (`MD5SUMS.txt` is part of the release):
 
 ```sh
-curl -F "file=@smalltv-firmware-vX.Y.Z.bin" \
+curl -F "file=@smalltv-firmware.bin" \
      -H "X-Abbild-MD5: $(grep firmware MD5SUMS.txt | cut -d' ' -f1)" \
-     http://<gerät>/api/v1/ota/fw
+     http://<device>/api/v1/ota/fw
 ```
 
-> ⚠️ **Firmware zuerst, dann Dateisystem.** Seit Firmware v0.3.0 schreibt das Gerät seine
-> Einrichtung nach einem Dateisystem-Update selbst ins neue Dateisystem zurück. Läuft noch
-> eine ältere Firmware, löscht das Dateisystem-Update `/slots.json` — dann vorher *Sichern*
-> (Update-Seite). WLAN-Zugang und Passwort überleben ohnehin (die liegen im EEPROM).
+> ⚠️ **Firmware first, then the file system.** Since firmware v0.3.0 the device writes its settings back
+> into the new file system after a file system update. With older firmware the file system update deletes
+> `/slots.json`, so download a backup first (update page). Wi-Fi credentials and password are always kept,
+> they are stored in the EEPROM.
 
-> ⚠️ **Während des Schreibens nicht vom Strom trennen.** Es gibt kein Bootloader-Rollback.
+> ⚠️ **Do not cut the power while an update is being written.** There is no bootloader rollback.
 
-### Wenn die Oberfläche weg ist
+### If the web interface is gone
 
-Startet das Gerät, findet aber kein brauchbares Dateisystem, schaltet die Firmware
-`/legacyupdate` frei — dort lässt sich das Dateisystem erneut hochladen. Bleibt das Gerät
-ganz stumm, greift der Rettungsmodus der Basis-Firmware nach mehreren gescheiterten Starts.
+If the device starts but does not find a usable file system, the firmware opens `/legacyupdate`, where you
+can upload the file system again. If the device stays completely silent, the rescue mode of the base
+firmware takes over after several failed starts.
 
-## Nach dem Update prüfen
+## Checking after an update
 
 ```sh
-python3 tools/abnahme.py <geräte-adresse> --messen --zeit --drehung --werte
+python3 tools/abnahme.py <device-address> --messen --zeit --drehung --werte
 ```
 
-Prüft über die Schnittstelle, was sich ohne Hand am Gerät prüfen lässt: Antwortzeiten
-(kein Aussetzer über 500 ms), Zeitabgleich mit falschem und richtigem Server, Drehung hin
-und zurück, eingerichtete Werte. `--speichern stand.json` vor einem Dateisystem-Update und
-`--vorher stand.json` danach belegen, dass nichts verloren ging. `--wlan` (ab v0.3.0) und
-`--ota <firmware.bin>` (ab v0.3.2) sind versionsgesperrt; das Skript verweigert sie sonst.
-Bei aktivem Passwortschutz `--passwort` mitgeben.
+This checks through the API what can be checked without touching the device: response times (no gap over
+500 ms), time synchronization with a wrong and a correct server, rotation there and back, the values you
+have set up. `--speichern state.json` before a file system update and `--vorher state.json` afterwards
+prove that nothing was lost. `--wlan` (from v0.3.0) and `--ota <firmware.bin>` (from v0.3.2) depend on the
+version, the script refuses them otherwise. If password protection is on, add `--passwort`.
 
-## Häufige Stolpersteine
+## Common pitfalls
 
-| Symptom | Ursache | Lösung |
+| Symptom | Cause | Solution |
 |---|---|---|
-| „Not Enough Space" bei ~79 % | Das Dateisystem-Abbild ging an den Firmware-Weg | Aktuelle Update-Seite benutzen (Browser-Cache leeren) — neuere Firmware lehnt das sofort mit klarer Meldung ab |
-| Seite zeigt nur ein Upload-Formular | `littlefs.bin` fehlt | Dateisystem-Abbild aufspielen |
-| Oberfläche verhält sich seltsam nach einem Update | Browser hält alte Dateien | Cache leeren oder privates Fenster; ab v0.2.3 verhindert die Firmware das von sich aus |
-| `192.168.4.1` nicht erreichbar | Rechner noch im Heimnetz | WLAN wechseln — die Adresse liegt nicht im Heimnetz |
-| Kein `GeekMagic`-WLAN sichtbar | Gerät hängt schon im Heimnetz | Adresse vom Display ablesen: nach dem Start steht sie 10 s im Startbild, ohne eingerichtete Werte dauerhaft auf der Leerseite |
+| "Not Enough Space" at about 79 % | The file system image was sent to the firmware endpoint | Use the current update page (clear the browser cache). Newer firmware rejects this at once with a clear message |
+| The page only shows an upload form | `smalltv-littlefs.bin` is missing | Install the file system image |
+| The web interface behaves strangely after an update | The browser keeps old files | Clear the cache or use a private window. From v0.2.3 the firmware prevents this |
+| `192.168.4.1` cannot be reached | The computer is still in the home network | Change the Wi-Fi, the address is not part of the home network |
+| No `GeekMagic` network in sight | The device is already in the home network | Read the address from the display: it is shown for 10 s after the start, and permanently on the empty page as long as no value is set up |

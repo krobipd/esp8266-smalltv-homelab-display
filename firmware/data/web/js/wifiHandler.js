@@ -37,7 +37,7 @@ function wifiHandler() {
           })
           .sort((a, b) => b.rssi - a.rssi);
       } catch (e) {
-        this.statusMsg = "Suche fehlgeschlagen";
+        this.statusMsg = T("Search failed");
         this.networks = [];
       }
       this.scanning = false;
@@ -47,7 +47,7 @@ function wifiHandler() {
       this.ssid = net.ssid;
       // Require the user to provide the password explicitly
       this.password = "";
-      this.statusMsg = "Zum Verbinden das WLAN-Passwort eingeben";
+      this.statusMsg = T("Enter the Wi-Fi password to connect");
       // Eingabefeld fokussieren -- das Passwort wird immer verlangt.
       setTimeout(() => {
         const pw = document.getElementById("password");
@@ -56,7 +56,7 @@ function wifiHandler() {
     },
 
     async connect() {
-      this.statusMsg = "Verbinde…";
+      this.statusMsg = T("Connecting…");
       this.connecting = true;
       try {
         const res = await apiFetch("/api/v1/wifi/connect", {
@@ -66,13 +66,13 @@ function wifiHandler() {
         });
         const j = await res.json();
         if (j.status === "connected") {
-          this.statusMsg = "Verbunden: " + (j.ip || "");
+          this.statusMsg = T("Connected:") + " " + (j.ip || "");
           this.password = "";
         } else {
-          this.statusMsg = "Fehler: " + (j.message || "Verbindung fehlgeschlagen");
+          this.statusMsg = T("Error:") + " " + T(j.message || "Connection failed");
         }
       } catch (e) {
-        this.statusMsg = "Gerät nicht erreichbar";
+        this.statusMsg = T("Device not reachable");
       }
       this.connecting = false;
     },
@@ -80,7 +80,7 @@ function wifiHandler() {
     async forget() {
       this.ssid = "";
       this.password = "";
-      this.statusMsg = "Felder geleert";
+      this.statusMsg = T("Fields cleared");
     },
 
     async init() {
@@ -88,7 +88,7 @@ function wifiHandler() {
         const res = await apiFetch("/api/v1/wifi/status");
         const j = await res.json();
         if (j.connected) {
-          this.statusMsg = `Verbunden: ${j.ssid} ${j.ip}`;
+          this.statusMsg = `${T("Connected:")} ${j.ssid} ${j.ip}`;
           this.ssid = j.ssid || this.ssid;
         }
       } catch (e) {

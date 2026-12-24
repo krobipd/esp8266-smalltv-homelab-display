@@ -17,6 +17,7 @@ const quelle = readFileSync(join(basis, "firmware/data/web/js/otaUploadHandler.j
 const sandbox = { console, localStorage: { getItem: () => null }, XMLHttpRequest: function () {} };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
+vm.runInContext(readFileSync(join(basis, "firmware/data/web/js/texte.js"), "utf8"), sandbox);
 vm.runInContext(quelle, sandbox);
 
 // Minimaler Ersatz fuer das File-Objekt des Browsers: nur slice().arrayBuffer().

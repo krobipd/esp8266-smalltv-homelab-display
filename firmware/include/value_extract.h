@@ -13,7 +13,7 @@ inline bool extractValue(const char* body, const char* field, char* out, size_t 
     if (out == nullptr || outSize == 0) return false;
     out[0] = 0;
     if (body == nullptr || body[0] == 0) {
-        setErr(errOut, errSize, "leere Antwort");
+        setErr(errOut, errSize, "empty answer");
         return false;
     }
 
@@ -22,7 +22,7 @@ inline bool extractValue(const char* body, const char* field, char* out, size_t 
         char tmp[64];
         trimInto(tmp, sizeof(tmp), body);
         if (tmp[0] == 0) {
-            setErr(errOut, errSize, "leere Antwort");
+            setErr(errOut, errSize, "empty answer");
             return false;
         }
         snprintf(out, outSize, "%s", tmp);
@@ -30,7 +30,7 @@ inline bool extractValue(const char* body, const char* field, char* out, size_t 
     }
 
     if (strchr(field, '.') != nullptr) {
-        setErr(errOut, errSize, "verschachtelte Felder nicht unterstuetzt");
+        setErr(errOut, errSize, "nested fields are not supported");
         return false;
     }
 
@@ -42,17 +42,17 @@ inline bool extractValue(const char* body, const char* field, char* out, size_t 
     JsonDocument doc;
     DeserializationError e = deserializeJson(doc, body, DeserializationOption::Filter(filter));
     if (e) {
-        setErr(errOut, errSize, "Antwort ist kein gueltiges JSON");
+        setErr(errOut, errSize, "the answer is not valid JSON");
         return false;
     }
 
     JsonVariantConst v = doc[field];
     if (v.isNull()) {
-        setErr(errOut, errSize, "Feld nicht gefunden");
+        setErr(errOut, errSize, "field not found");
         return false;
     }
     if (v.is<JsonObjectConst>() || v.is<JsonArrayConst>()) {
-        setErr(errOut, errSize, "Feld ist kein einzelner Wert");
+        setErr(errOut, errSize, "the field is not a single value");
         return false;
     }
 
@@ -66,13 +66,13 @@ inline bool extractValue(const char* body, const char* field, char* out, size_t 
     } else {
         size_t n = serializeJson(v, out, outSize);
         if (n == 0) {
-            setErr(errOut, errSize, "Wert passt nicht in den Puffer");
+            setErr(errOut, errSize, "the value is too long");
             return false;
         }
     }
 
     if (out[0] == 0) {
-        setErr(errOut, errSize, "Feld ist leer");
+        setErr(errOut, errSize, "the field is empty");
         return false;
     }
     return true;

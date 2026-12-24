@@ -27,7 +27,7 @@ function sicherungHandler() {
       try {
         const r = await apiFetch("/api/v1/slots");
         if (!r.ok) {
-          this.fehler = "Das Gerät hat die Einstellungen nicht herausgegeben.";
+          this.fehler = T("The device did not hand out the settings.");
           return;
         }
         const daten = await r.json();
@@ -36,7 +36,7 @@ function sicherungHandler() {
         const t = new Date();
         const zwei = (n) => String(n).padStart(2, "0");
         const name =
-          `smalltv-einstellungen-${t.getFullYear()}${zwei(t.getMonth() + 1)}` +
+          `smalltv-settings-${t.getFullYear()}${zwei(t.getMonth() + 1)}` +
           `${zwei(t.getDate())}-${zwei(t.getHours())}${zwei(t.getMinutes())}.json`;
 
         const blob = new Blob([JSON.stringify(daten, null, 2)], {
@@ -52,9 +52,9 @@ function sicherungHandler() {
         URL.revokeObjectURL(url);
 
         const belegt = (daten.slots || []).filter((s) => s.url).length;
-        this.meldung = `Gesichert: ${name} (${belegt} eingerichtete Werte).`;
+        this.meldung = T("Saved: # (values set up: #).", name, belegt);
       } catch (e) {
-        this.fehler = "Sichern fehlgeschlagen.";
+        this.fehler = T("The backup failed.");
       }
     },
 
@@ -82,7 +82,7 @@ function sicherungHandler() {
       this.meldung = "";
       const f = this.$refs.sicherungDatei;
       if (!f || !f.files.length) {
-        this.fehler = "Bitte zuerst eine Sicherungsdatei auswählen.";
+        this.fehler = T("Please choose a backup file first.");
         return;
       }
 
@@ -90,13 +90,12 @@ function sicherungHandler() {
       try {
         daten = JSON.parse(await f.files[0].text());
       } catch (e) {
-        this.fehler = "Die Datei ist keine gültige Sicherung (kein lesbares JSON).";
+        this.fehler = T("The file is not a valid backup (no readable JSON).");
         return;
       }
       if (!daten || !Array.isArray(daten.slots) || !Array.isArray(daten.layout)) {
         this.fehler =
-          "Die Datei sieht nicht wie eine Sicherung dieses Geräts aus " +
-          "(es fehlen die Felder „slots\" und „layout\"). Es wurde nichts geändert.";
+          T("The file does not look like a backup of this device (the fields slots and layout are missing). Nothing has been changed.");
         return;
       }
 
@@ -106,7 +105,7 @@ function sicherungHandler() {
         // schreibt einmal in den Flash. Vorher liefen bis zu fünfundzwanzig Aufrufe
         // (löschen, Einstellungen, jeden Wert einzeln), von denen jeder schrieb — und
         // zwischen zweien war der Bestand halb entfernt und halb angelegt.
-        this.fortschritt = "Sicherung wird übernommen …";
+        this.fortschritt = T("Restoring the backup …");
         const r = await apiFetch("/api/v1/slots/restore", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -120,13 +119,13 @@ function sicherungHandler() {
         }
         const d = await r.json().catch(() => ({}));
         if (!r.ok || d.ok === false) {
-          this.fehler = "Die Sicherung wurde abgelehnt: " + (ergebnisVon(r, d).text || r.status) +
-                        " — es wurde nichts geändert.";
+          this.fehler = T("The backup was rejected, nothing has been changed:") + " " +
+                        T(ergebnisVon(r, d).text || String(r.status));
           return;
         }
-        this.meldung = `${d.werte ?? 0} Werte wiederhergestellt.`;
+        this.meldung = T("Values restored: #", d.werte ?? 0);
       } catch (e) {
-        this.fehler = "Einspielen fehlgeschlagen.";
+        this.fehler = T("Restoring failed.");
       } finally {
         this.laeuft = false;
         this.fortschritt = "";
@@ -135,10 +134,10 @@ function sicherungHandler() {
 
     // Rückfall für Firmware vor v0.5.0: Wert für Wert, wie bisher.
     async einspielenEinzeln(daten) {
-      this.fortschritt = "Alte Werte werden entfernt …";
+      this.fortschritt = T("Removing the old values …");
       const rAlt = await apiFetch("/api/v1/slots");
       if (!rAlt.ok) {
-        this.fehler = "Das Gerät hat den Bestand nicht herausgegeben — es wurde nichts geändert.";
+        this.fehler = T("The device did not hand out its values, nothing has been changed.");
         return;
       }
       const dAlt = await rAlt.json();
@@ -148,7 +147,7 @@ function sicherungHandler() {
         }
       }
 
-      this.fortschritt = "Einstellungen werden übernommen …";
+      this.fortschritt = T("Applying the settings …");
       const rSet = await apiFetch("/api/v1/slots/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -157,8 +156,8 @@ function sicherungHandler() {
       const dSet = await rSet.json().catch(() => ({}));
       if (!rSet.ok || dSet.ok === false) {
         this.fehler =
-          "Die Einstellungen wurden abgelehnt: " + (ergebnisVon(rSet, dSet).text || rSet.status) +
-          " — die alten Werte sind bereits entfernt, die gesicherten wurden nicht angelegt.";
+          T("The settings were rejected. The old values are already removed, the ones from the backup were not created:") + " " +
+          T(ergebnisVon(rSet, dSet).text || String(rSet.status));
         return;
       }
 
@@ -167,7 +166,7 @@ function sicherungHandler() {
       for (let i = 0; i < daten.slots.length; i++) {
         const s = daten.slots[i];
         if (!s.url) continue;
-        this.fortschritt = `Wert ${angelegt + 1} wird angelegt …`;
+        this.fortschritt = T("Creating value # …", angelegt + 1);
         const r = await apiFetch("/api/v1/slots", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -177,13 +176,13 @@ function sicherungHandler() {
         if (r.ok && d.ok !== false) {
           angelegt++;
         } else {
-          abgelehnt.push(`${s.label || "Wert " + (i + 1)}: ${ergebnisVon(r, d).text || r.status}`);
+          abgelehnt.push(`${s.label || T("Value #", i + 1)}: ${T(ergebnisVon(r, d).text || String(r.status))}`);
         }
       }
 
-      this.meldung = `${angelegt} Werte wiederhergestellt.`;
+      this.meldung = T("Values restored: #", angelegt);
       if (abgelehnt.length) {
-        this.fehler = "Nicht übernommen — " + abgelehnt.join(" · ");
+        this.fehler = T("Not restored:") + " " + abgelehnt.join(" · ");
       }
     },
   };

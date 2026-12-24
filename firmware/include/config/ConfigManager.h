@@ -50,6 +50,11 @@ class ConfigManager {
         if (s) zeitzone = s;
     }
 
+    /// Sprache der Meldungen auf dem Display: "en" (Vorgabe) oder "de".
+    bool anzeigeDeutsch() const { return anzeige_deutsch; }
+    const char* getAnzeigeSprache() const { return anzeige_deutsch ? "de" : "en"; }
+    bool setAnzeigeSprache(const char* sprache);
+
     // Bewusst oeffentlich: der Rettungsmodus zaehlt darin seine Startversuche, bevor
     // ueberhaupt eine Konfiguration gelesen wurde. Ein Umweg ueber diese Klasse waere
     // eine Fassade ohne Aussage.
@@ -65,6 +70,7 @@ class ConfigManager {
     // Ein frisch installiertes Geraet zeigte alles seitenverkehrt, weil littlefs.bin
     // bewusst keine config.json mitbringt und deshalb dieser Wert hier greift.
     uint8_t lcd_rotation = 0;
+    bool anzeige_deutsch = false;
     std::string ntp_server;
     std::string zeitzone;
 };

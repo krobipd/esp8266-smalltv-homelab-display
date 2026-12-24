@@ -19,6 +19,7 @@ const sandbox = {
 };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
+vm.runInContext(readFileSync(join(basis, "firmware/data/web/js/texte.js"), "utf8"), sandbox);
 vm.runInContext(quelle, sandbox);
 
 const pruefe = (bedingung, text) => {
@@ -45,6 +46,6 @@ pruefe(k.entwurf.index === 1, `abgeschalteter Wert gilt als frei (index ${k.entw
 k.config.slots[1].url = "http://192.0.2.10/b";
 k.modus = null;
 await k.neuerSlot();
-pruefe(k.modus === null && /belegt/.test(k.fehler), "voller Bestand wurde nicht gemeldet");
+pruefe(k.modus === null && /in use/.test(k.fehler), "voller Bestand wurde nicht gemeldet");
 
 console.log("Assistent: 2x OK");

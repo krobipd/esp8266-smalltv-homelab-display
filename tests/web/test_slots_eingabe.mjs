@@ -25,6 +25,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 sandbox.window = sandbox;
 vm.createContext(sandbox);
+vm.runInContext(readFileSync(join(basis, "firmware/data/web/js/texte.js"), "utf8"), sandbox);
 vm.runInContext(readFileSync(join(basis, "firmware/data/web/js/utils.js"), "utf8"), sandbox);
 vm.runInContext(readFileSync(join(basis, "firmware/data/web/js/slotsHandler.js"), "utf8"), sandbox);
 
@@ -45,15 +46,15 @@ const entwurf = (aenderung) => {
 
 pruefe(entwurf({ unit: "°C" }) === true, "Gradzeichen wurde abgelehnt: " + k.fehler);
 pruefe(entwurf({ label: "Küche" }) === true, "Umlaut wurde abgelehnt: " + k.fehler);
-pruefe(entwurf({ unit: "Ω" }) === false && /Display/.test(k.fehler),
+pruefe(entwurf({ unit: "Ω" }) === false && /display does not know/.test(k.fehler),
        "Omega ging durch oder Meldung nennt das Display nicht: " + k.fehler);
-pruefe(entwurf({ label: "ä".repeat(12) }) === false && /zu lang/.test(k.fehler),
+pruefe(entwurf({ label: "ä".repeat(12) }) === false && /too long/.test(k.fehler),
        "12 Umlaute = 24 Byte gingen durch: " + k.fehler);
 pruefe(entwurf({ label: "ä".repeat(11) }) === true,
        "11 Umlaute = 22 Byte wurden abgelehnt: " + k.fehler);
 pruefe(entwurf({ field: "Ω" }) === true, "Feldname wird nie gezeichnet, Omega abgelehnt: " + k.fehler);
 pruefe(entwurf({ field: "we\u0001rt" }) === false, "Steuerzeichen im Feldnamen ging durch");
-pruefe(entwurf({ field: "x".repeat(32) }) === false && /zu lang/.test(k.fehler),
+pruefe(entwurf({ field: "x".repeat(32) }) === false && /too long/.test(k.fehler),
        "32 Zeichen Feldname gingen durch: " + k.fehler);
 
 console.log("Eingabepruefung: 8x OK");

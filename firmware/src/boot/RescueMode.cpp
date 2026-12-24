@@ -297,7 +297,7 @@ auto RescueMode::drawDebugScreen() -> void {
 static void handleRescueStatus() {
     JsonDocument doc;
 
-    setzeErgebnis(doc, true, "Rettungsmodus aktiv");
+    setzeErgebnis(doc, true, "Rescue mode active");
     doc["status"] = "rescue";
     doc["firmware"] = PROJECT_VER_STR;
     doc["free_heap"] = ESP.getFreeHeap();                    // NOLINT(readability-static-accessed-through-instance)
@@ -370,7 +370,7 @@ static void handleRescueTokenReset() {
     if (!ddoc["token"].is<const char*>()) {
         JsonDocument doc;
 
-        setzeErgebnis(doc, false, "Passwort-Feld fehlt");
+        setzeErgebnis(doc, false, "Password field is missing");
 
         String json;
         serializeJson(doc, json);
@@ -386,7 +386,7 @@ static void handleRescueTokenReset() {
     configManager.save();
 
     JsonDocument doc;
-    setzeErgebnis(doc, true, schutzAus ? "Passwortschutz aufgehoben" : "Passwort gesetzt");
+    setzeErgebnis(doc, true, schutzAus ? "Password protection turned off" : "Password set");
 
     String json;
     serializeJson(doc, json);
@@ -446,7 +446,7 @@ static void handleRescueOtaUpload() {
             }
             break;
         case UPLOAD_FILE_ABORTED:
-            OtaAblauf::abbrechen("Update abgebrochen");
+            OtaAblauf::abbrechen("Update cancelled");
             break;
         default:
             break;
@@ -461,7 +461,7 @@ static void handleRescueOtaFinished() {
 
     JsonDocument doc;
     setzeErgebnis(doc, !fehler,
-                  fehler ? OtaAblauf::meldung().c_str() : "Update OK, Neustart ...");
+                  fehler ? OtaAblauf::meldung().c_str() : "Update OK, restarting ...");
     OtaAblauf::abmelden();
 
     String json;

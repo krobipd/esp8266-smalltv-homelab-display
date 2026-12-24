@@ -1,33 +1,32 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-# Herkunft dieser Firmware
+# Where this firmware comes from
 
-Diese Firmware ist ein Fork von
-[Times-Z/GeekMagic-Open-Firmware](https://github.com/Times-Z/GeekMagic-Open-Firmware)
-(Stand v1.5.0, GPL-3.0). Daher auch die Lizenz: Sie ist **nicht wählbar**, das Copyleft
-der Grundlage gilt weiter. Der Lizenztext liegt in [`../LICENSE`](../LICENSE); neue
-Dateien tragen `// SPDX-License-Identifier: GPL-3.0-or-later`.
+This firmware is a fork of
+[Times-Z/GeekMagic-Open-Firmware](https://github.com/Times-Z/GeekMagic-Open-Firmware) (as of v1.5.0,
+GPL-3.0). This also decides the license: it **cannot be chosen**, the copyleft of the base continues to
+apply. The license text is in [`../LICENSE`](../LICENSE), new files carry
+`// SPDX-License-Identifier: GPL-3.0-or-later`.
 
-## Was übernommen wurde
+## What was taken over
 
-| Bereich | Zustand |
+| Area | State |
 |---|---|
-| Gerätezugriff (Display über Arduino_GFX, Hintergrundbeleuchtung, SPI) | übernommen, Konstanten nach `include/hardware/Pins.h` verschoben |
-| Webserver-Gerüst (`Webserver`, statische Auslieferung) | übernommen, um ETag- und Cache-Regeln erweitert |
-| Rettungsmodus (Startzähler, Notfall-Update) | übernommen, gehärtet (Zähler-Reset, Abbildprüfung, Rückgabewerte) |
-| WLAN und Zeitabgleich | übernommen, um AP-Rückweg und echte Erfolgsmeldung erweitert |
-| Passwortschutz | übernommen, aber **optional** gemacht — ab Werk ist das Gerät offen |
-| Verschlüsselter Kleinspeicher (`SecureStorage`) | unverändert übernommen |
+| Device access (display through Arduino_GFX, backlight, SPI) | taken over, constants moved to `include/hardware/Pins.h` |
+| Web server base (`Webserver`, static files) | taken over, extended by ETag and cache rules |
+| Rescue mode (start counter, emergency update) | taken over, hardened (counter reset, image check, return values) |
+| Wi-Fi and time synchronization | taken over, extended by the way back to the access point and a real success message |
+| Password protection | taken over, but made **optional**, the device is open by default |
+| Encrypted storage (`SecureStorage`) | taken over, a read error no longer overwrites the stored data |
 
-## Was dieses Projekt hinzufügt
+## What this project adds
 
-Der eigentliche Zweck: Werte per HTTP aus dem Heimnetz holen, umrechnen und als Kacheln
-anzeigen (`slots/`, `config_codec.h`, `smalltv_util.h`, `value_extract.h`), die deutsche
-Weboberfläche dafür, die gerätelose Testkette und der Mock, der das ganze Gerät ersetzt.
+The actual purpose: fetching values over HTTP from the home network, converting them and showing them as
+tiles (`slots/`, `config_codec.h`, `smalltv_util.h`, `value_extract.h`), the web interface for it in English
+and German, the tests that need no device and the mock that replaces the whole device.
 
-## Was entfernt wurde
+## What was removed
 
-Bilder- und GIF-Anzeige, Wetter- und Börsenanzeigen, das RGB-Testbild beim Start sowie
-die Entwicklungsumgebung des Ursprungsprojekts (Devcontainer, VS-Code-Einstellungen,
-Git-Hooks, Docker-Bauskript). Die OpenAPI-Beschreibung samt Generator ist ebenfalls
-entfallen: Sie wurde aus Kommentaren erzeugt, die niemand pflegte.
-[`docs/API.md`](../docs/API.md) ist die maßgebliche Beschreibung der Schnittstelle.
+Image and GIF display, weather and stock displays, the RGB test picture at startup and the development
+environment of the original project (devcontainer, VS Code settings, git hooks, Docker build script). The
+OpenAPI description and its generator are gone as well: they were generated from comments that nobody
+maintained. [`docs/API.md`](../docs/API.md) is the authoritative description of the interface.

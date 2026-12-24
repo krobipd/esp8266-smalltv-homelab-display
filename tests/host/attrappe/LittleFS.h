@@ -38,6 +38,10 @@ class File : public std::stringstream {
     auto operator!() const -> bool { return !gueltig_; }
 
     auto size() const -> size_t { return groesse_; }
+    auto readBytes(char* ziel, size_t laenge) -> size_t {
+        read(ziel, static_cast<std::streamsize>(laenge));
+        return static_cast<size_t>(gcount());
+    }
     void close();
 
    private:
@@ -52,6 +56,7 @@ class File : public std::stringstream {
 
 class FsAttrappe {
    public:
+    auto begin() -> bool { return true; }
     auto exists(const char* pfad) -> bool { return dateien_.count(pfad) != 0; }
 
     auto open(const char* pfad, const char* modus) -> File {

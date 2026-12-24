@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Uhrzeit</title>
+    <title>Time</title>
     <link rel="stylesheet" href="./css/style.css" />
     <script src="./js/alpinejs.min.js" defer></script>
+    <script src="./js/texte.js"></script>
     <script src="./js/utils.js"></script>
     <script src="./js/themeSwitcher.js"></script>
     <script src="./js/ntpHandler.js"></script>
@@ -16,7 +17,7 @@
       <header id="header-placeholder"></header>
 
       <section x-data="ntpHandler()" x-init="init()">
-        <h2>Uhrzeit (Zeitabgleich)</h2>
+        <h2>Time (synchronization)</h2>
 
         <p>
           <strong>Status:</strong>
@@ -24,7 +25,7 @@
         </p>
 
         <p>
-          <strong>Zuletzt abgeglichen:</strong>
+          <strong>Last synchronized:</strong>
           <span x-text="humanTime(lastSyncTime)"></span>
         </p>
 
@@ -35,31 +36,31 @@
             @click="syncNow()"
             x-bind:disabled="loading"
           >
-            Jetzt abgleichen
+            Synchronize now
           </button>
           <button type="button" class="btn" @click="fetchStatus()">
-            Status aktualisieren
+            Refresh status
           </button>
         </div>
 
         <hr />
 
         <div class="ntp-config">
-          <h3>Zeitserver</h3>
-          <label for="ntp-server">Zeitserver</label>
+          <h3>Time server</h3>
+          <label for="ntp-server">Time server</label>
           <input
             id="ntp-server"
             type="text"
             x-model="ntpServer"
             placeholder="pool.ntp.org"
           />
-          <label for="zeitzone">Zeitzone</label>
+          <label for="zeitzone">Time zone</label>
           <select
             id="zeitzone-auswahl"
             @change="zeitzone = $event.target.value"
             style="margin-bottom: 0.4em"
           >
-            <option value="">— aus der Liste wählen —</option>
+            <option value="">— choose from the list —</option>
             <template x-for="z in zeitzonen" :key="z.regel">
               <option :value="z.regel" :selected="z.regel === zeitzone" x-text="z.text"></option>
             </template>
@@ -71,19 +72,19 @@
             placeholder="CET-1CEST,M3.5.0,M10.5.0/3"
           />
           <p class="small muted">
-            Die Regel bestimmt Ortszeit und Sommerzeit-Umstellung — der Nachtmodus rechnet
-            damit. Leer lassen heißt Mitteleuropa.
+            The rule sets local time and daylight saving time. The night mode uses it. Empty means
+            Central Europe.
           </p>
           <div style="margin-top: 0.5em">
             <button type="button" class="btn" @click="saveConfig()">
-              Speichern
+              Save
             </button>
           </div>
         </div>
 
         <p>
           <small
-            x-text="lastOk ? 'Letzter Abgleich erfolgreich' : 'Noch kein erfolgreicher Abgleich'"
+            x-text="lastOk ? T('Last synchronization successful') : T('No successful synchronization yet')"
           ></small>
         </p>
       </section>

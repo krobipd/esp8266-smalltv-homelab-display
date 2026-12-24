@@ -45,6 +45,7 @@ const sandbox = {
 };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
+vm.runInContext(readFileSync(join(basis, "firmware/data/web/js/texte.js"), "utf8"), sandbox);
 vm.runInContext(readFileSync(join(basis, "firmware/data/web/js/sicherungHandler.js"), "utf8"), sandbox);
 
 const h = sandbox.sicherungHandler();
@@ -75,7 +76,7 @@ await h.sichern();
 pruefe(gesichert !== null, "Sichern hat keine Datei erzeugt: " + h.fehler);
 pruefe(gesichert.slots[0].label === "Testwert", "Sicherung enthaelt den Wert nicht");
 pruefe(gesichert.rotateSec === 25, "Sicherung enthaelt die globalen Einstellungen nicht");
-pruefe(h.meldung.includes("1 eingerichtete"), "Meldung zaehlt falsch: " + h.meldung);
+pruefe(h.meldung.includes("values set up: 1"), "Meldung zaehlt falsch: " + h.meldung);
 
 // 2) Alles kaputt machen -- anderer Wert, anderes Layout, andere Einstellungen.
 await fetch(MOCK + "/api/v1/slots/0", { method: "DELETE" });
@@ -117,7 +118,7 @@ h.$refs.sicherungDatei = { files: [{ name: "x.json", text: async () => '{"foo":1
 h.dateiName = "x.json";
 h.fehler = "";
 await h.einspielen();
-pruefe(h.fehler.includes("Sicherung"), "Fremddatei wurde nicht abgewiesen: " + h.fehler);
+pruefe(h.fehler.includes("backup"), "Fremddatei wurde nicht abgewiesen: " + h.fehler);
 const unveraendert = await (await fetch(MOCK + "/api/v1/slots")).json();
 pruefe(unveraendert.slots[0].label === "Testwert", "Fremddatei hat den Bestand verändert");
 

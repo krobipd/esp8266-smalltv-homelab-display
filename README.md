@@ -6,7 +6,7 @@
 
 **Turns the GeekMagic SmallTV-Ultra into a homelab display: fetches its values itself, set up in the browser, no soldering**
 
-**Release:** [![Release](https://img.shields.io/github/v/release/krobipd/esp8266-smalltv-homelab-display?sort=semver&label=Release&color=2ea44f)](https://github.com/krobipd/esp8266-smalltv-homelab-display/releases/latest) [![Downloads](https://img.shields.io/github/downloads/krobipd/esp8266-smalltv-homelab-display/total?label=Downloads&color=2ea44f)](https://github.com/krobipd/esp8266-smalltv-homelab-display/releases)
+**Release:** [![Release](https://img.shields.io/github/v/release/krobipd/esp8266-smalltv-homelab-display?sort=semver&label=Release&color=2ea44f)](https://github.com/krobipd/esp8266-smalltv-homelab-display/releases/latest) [![Downloads](https://img.shields.io/github/downloads/krobipd/esp8266-smalltv-homelab-display/smalltv-firmware.bin?label=Downloads&displayAssetName=false&color=2ea44f)](https://github.com/krobipd/esp8266-smalltv-homelab-display/releases)
 
 **Build:** [![Build](https://github.com/krobipd/esp8266-smalltv-homelab-display/actions/workflows/build.yml/badge.svg)](https://github.com/krobipd/esp8266-smalltv-homelab-display/actions/workflows/build.yml) ![ESP8266](https://img.shields.io/badge/ESP8266-240%C3%97240-E7352C?logo=espressif&logoColor=white) ![PlatformIO](https://img.shields.io/badge/PlatformIO-6.1-FF7F00?logo=platformio&logoColor=white) [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
@@ -36,8 +36,7 @@ interface on the device. No server that pushes data, no MQTT, no cloud.
 - **Updates in the browser.** The device checks every image itself before it writes anything.
 - **Your setup is safe.** It is stored twice, survives updates and can be saved as a file.
 - **Optional password.** Open by default, an empty password turns it off again.
-
-The web interface is in German.
+- **English and German**, for the web interface and for the messages on the display.
 
 ## Requirements
 
@@ -54,11 +53,11 @@ The web interface is in German.
 ## Installation
 
 1. Download both files from the [latest release](https://github.com/krobipd/esp8266-smalltv-homelab-display/releases/latest):
-   `smalltv-firmware-….bin` and `smalltv-littlefs-….bin`.
+   `smalltv-firmware.bin` and `smalltv-littlefs.bin`.
 2. Open the update page of the original firmware and install the **firmware first**, then the **file system**. Without the
    second file there is no web interface. Pitfalls and the way back: [BUILD.md](docs/BUILD.md).
 3. Connect to the Wi-Fi network `GeekMagic` (password `smalltv123`), open `http://192.168.4.1` and enter your own Wi-Fi.
-4. Open the page **Werte** (values), choose **Neuer Wert** (new value), enter the address and test it. The test runs on the
+4. Open the page **Values**, choose **New value**, enter the address and test it. The test runs on the
    device, so you know that it reaches the source: [USAGE.md](docs/USAGE.md).
 
 Do not cut the power while an update is being written. This chip has no way back to the previous firmware.
@@ -73,13 +72,11 @@ Do not cut the power while an update is being written. This chip has no way back
 
 ## Documentation
 
-The detailed documentation is in German.
-
 | | |
 |---|---|
 | [HARDWARE.md](docs/HARDWARE.md) | device, chip, memory layout, limits |
 | [BUILD.md](docs/BUILD.md) | building, testing, installing |
-| [USAGE.md](docs/USAGE.md) | first start, values, pages, thresholds, backup, rescue mode |
+| [USAGE.md](docs/USAGE.md) | language, first start, values, pages, thresholds, backup, rescue mode |
 | [API.md](docs/API.md) | HTTP and JSON interface |
 
 ## Building
@@ -101,7 +98,7 @@ python3 tools/mock_api.py                      # web interface without a device:
 | `tests` | tests of the logic, the web interface and the tools |
 | `tools` | build, test and packaging scripts, device mock |
 
-Code comments and log files are in German.
+Code comments are in German.
 
 ## Changelog
 

@@ -24,6 +24,7 @@
 #include "config/ConfigManager.h"
 #include "hardware/Pins.h"
 #include "display/DisplayManager.h"
+#include "display/anzeigetext.h"
 #include "slots/SlotRuntime.h"
 
 namespace {
@@ -317,10 +318,11 @@ void zeichneKachel(uint8_t index, bool rahmen, bool hintergrundNoetig) {
     const char* fuge = (einheitUnten[0] != 0) ? " " : "";
     if (veraltet) {
         if (alterMin >= 1) {
-            snprintf(unten, sizeof(unten), "%s%svor %lumin", einheitUnten, fuge,
-                     (unsigned long)alterMin);
+            snprintf(unten, sizeof(unten), anzeigeText("%s%s%lumin ago", "%s%svor %lumin"),
+                     einheitUnten, fuge, (unsigned long)alterMin);
         } else {
-            snprintf(unten, sizeof(unten), "%s%sveraltet", einheitUnten, fuge);
+            snprintf(unten, sizeof(unten), "%s%s%s", einheitUnten, fuge,
+                     anzeigeText("outdated", "veraltet"));
         }
     } else {
         snprintf(unten, sizeof(unten), "%s", einheitUnten);
@@ -429,10 +431,10 @@ void zeichneSeite() {
     gfx->fillScreen(FARBE_HG);
 
     if (!seiteHatInhalt(g_seite)) {
-        textMittig(gfx, "Kein Wert eingerichtet", 0, 80, BREITE, 1, FARBE_LABEL);
+        textMittig(gfx, anzeigeText("No value set up", "Kein Wert eingerichtet"), 0, 80, BREITE, 1, FARBE_LABEL);
         textMittig(gfx, g_ip, 0, 104, BREITE, 2, 0xFFFF);
         if (g_apModus) {
-            textMittig(gfx, "WLAN GeekMagic", 0, 136, BREITE, 1, FARBE_LABEL);
+            textMittig(gfx, anzeigeText("Wi-Fi GeekMagic", "WLAN GeekMagic"), 0, 136, BREITE, 1, FARBE_LABEL);
         }
         return;
     }

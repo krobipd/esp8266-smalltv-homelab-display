@@ -207,7 +207,7 @@ inline void formatValue(char* out, size_t outSize, const char* raw, uint8_t deci
     if (skaliertF >= 4000000000.0f) {
         // Jenseits dessen, was ein 32-bit-Zaehler traegt. Lieber ehrlich abkuerzen,
         // als eine ueberlaufene Zahl anzuzeigen.
-        snprintf(out, outSize, "%s", "zu gross");
+        snprintf(out, outSize, "%s", "too large");
         return;
     }
 

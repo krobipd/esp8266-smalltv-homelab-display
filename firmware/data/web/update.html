@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Update</title>
     <link rel="stylesheet" href="./css/style.css" />
     <script src="./js/alpinejs.min.js" defer></script>
+    <script src="./js/texte.js"></script>
     <script src="./js/utils.js"></script>
     <script src="./js/themeSwitcher.js"></script>
     <script src="./js/md5.js"></script>
@@ -19,22 +20,22 @@
       <header id="header-placeholder"></header>
       <section>
         <div x-data="sicherungHandler()" style="margin-top: 2em">
-          <h2>Einstellungen sichern</h2>
+          <h2>Back up settings</h2>
           <p class="small">
-            Seit Firmware v0.3.0 bleibt die Einrichtung bei einem Update der
-            <strong>Oberfläche</strong> erhalten — das Gerät schreibt sie ins neue
-            Dateisystem zurück. Auf älterer Firmware löscht das Update alle eingerichteten
-            Werte: <strong>dann vorher hier sichern, danach wieder einspielen.</strong>
-            WLAN-Zugang und Passwort bleiben immer erhalten.
+            Since firmware v0.3.0 your settings survive an update of the
+            <strong>web interface</strong>: the device writes them back into the new file system. On
+            older firmware the update deletes all values you have set up: <strong>back them up here
+            first and restore them afterwards.</strong>
+            Wi-Fi access and password are always kept.
           </p>
           <button class="btn" x-bind:disabled="laeuft" @click="sichern">
-            Sicherung herunterladen
+            Download backup
           </button>
 
-          <p class="small" style="margin-top: 1.5em">Sicherung zurückspielen:</p>
+          <p class="small" style="margin-top: 1.5em">Restore a backup:</p>
           <input type="file" x-ref="sicherungDatei" accept=".json" @change="dateiGewaehlt" />
           <button class="btn" x-bind:disabled="laeuft || !dateiName" @click="einspielen">
-            Sicherung einspielen
+            Restore backup
           </button>
           <p class="small" x-show="fortschritt" x-text="fortschritt"></p>
           <p x-show="meldung" x-text="meldung"></p>
@@ -42,22 +43,22 @@
         </div>
 
         <div x-data="otaUploadHandler()" style="margin-top: 2em">
-          <h2>Update einspielen</h2>
+          <h2>Install an update</h2>
           <p class="small">
-            Datei auswählen und hochladen — die Seite erkennt selbst, ob es die Firmware
-            oder die Oberfläche ist. Beide werden gebraucht; die Reihenfolge ist egal.
+            Choose a file and upload it. The page recognizes by itself whether it is the firmware or the
+            web interface. You need both: the firmware first, then the web interface.
           </p>
           <form @submit.prevent="uploadFile">
             <input type="file" x-ref="fileInput" required accept=".bin"
                    @change="dateiGewaehlt" />
             <p class="small" x-show="erkanntText"
-               x-text="'Erkannt: ' + erkanntText"></p>
+               x-text="T('Recognized:') + ' ' + erkanntText"></p>
             <button type="submit"
-                    x-bind:disabled="uploading || erkannteArt === null">Hochladen</button>
+                    x-bind:disabled="uploading || erkannteArt === null">Upload</button>
           </form>
           <template x-if="uploading">
             <div style="margin-top: 1em">
-              <label>Fortschritt</label>
+              <label>Progress</label>
               <progress max="100" :value="progress"></progress>
               <div
                 style="
@@ -69,7 +70,7 @@
               >
                 <div><strong x-text="progress + '%'"></strong></div>
                 <div x-text="etaText"></div>
-                <button @click="cancelUpload" type="button">Abbrechen</button>
+                <button @click="cancelUpload" type="button">Cancel</button>
               </div>
             </div>
           </template>
@@ -79,17 +80,16 @@
         <!-- Neustart gehoert zur Geraetewartung -- bewusst HIER und nicht auf der
              Startseite direkt unter dem Hauptmenue (Nutzer-Feedback 01.09.2026). -->
         <div x-data="rebootHandler()" style="margin-top: 2em">
-          <h2>Neustart</h2>
+          <h2>Restart</h2>
           <p class="small">
-            Startet das Gerät neu. Die Anzeige ist danach für rund eine halbe Minute weg,
-            Einstellungen bleiben erhalten.
+            Restarts the device. The display is off for about half a minute, your settings are kept.
           </p>
           <button
             class="btn danger"
             x-bind:disabled="loading"
             x-on:click="reboot"
           >
-            Gerät neu starten
+            Restart the device
           </button>
           <p x-text="message"></p>
         </div>

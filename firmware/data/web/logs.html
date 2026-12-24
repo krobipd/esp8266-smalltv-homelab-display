@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Protokoll</title>
+    <title>Log</title>
     <link rel="stylesheet" href="./css/style.css" />
     <script src="./js/alpinejs.min.js" defer></script>
+    <script src="./js/texte.js"></script>
     <script src="./js/utils.js"></script>
     <script src="./js/themeSwitcher.js"></script>
     <script src="./js/logsHandler.js"></script>
@@ -16,7 +17,7 @@
       <header id="header-placeholder"></header>
 
       <section x-data="logsHandler()" x-init="init()">
-        <h2>Protokoll</h2>
+        <h2>Log</h2>
 
         <div
           style="margin-bottom: 1em; display: flex; gap: 0.5em; flex-wrap: wrap"
@@ -27,7 +28,7 @@
             @click="fetchLogs()"
             x-bind:disabled="loading"
           >
-            Aktualisieren
+            Refresh
           </button>
           <button
             type="button"
@@ -35,7 +36,7 @@
             @click="downloadLogs()"
             x-bind:disabled="loading"
           >
-            Herunterladen
+            Download
           </button>
           <button
             type="button"
@@ -43,17 +44,15 @@
             @click="clearLogs()"
             x-bind:disabled="loading"
           >
-            Leeren
+            Clear
           </button>
         </div>
 
         <p>
-          <small x-text="logs.length + ' Einträge'"></small>
+          <small x-text="T('Entries: #', logs.length)"></small>
         </p>
         <p>
-          <small
-            x-text="'Die letzten 20 Meldungen des Geräts. Ältere verdrängt der Puffer.'"
-          ></small>
+          <small>The last 20 messages of the device, in English. Older ones are dropped.</small>
         </p>
 
         <div
@@ -68,7 +67,7 @@
           "
         >
           <template x-if="logs.length === 0">
-            <p style="color: var(--mut)">Keine Einträge</p>
+            <p style="color: var(--mut)">No entries</p>
           </template>
           <template x-for="(log, index) in logs" :key="index">
             <div

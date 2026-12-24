@@ -81,18 +81,14 @@ function slotsHandler() {
   return {
     config: null,
     status: [],
-    geraet: null,
-    netz: null,   // {connected, ssid, ip} aus /api/v1/wifi/status
-    zeit: null,   // {lastOk, lastStatus, lastSyncTime} aus /api/v1/ntp/status
-    zone: "",     // Zeitzonen-Regel aus /api/v1/ntp/config
     // Vom Gerät geliefert (GET /slots, Feld "limits"). Der Rückfall gilt nur, solange
     // die Konfiguration noch nicht geladen ist oder eine ältere Firmware antwortet.
     // Die drei Schriftgrößen unterscheiden sich nur im Namen. Als Daten statt als drei
     // gleich aussehende Auswahllisten im HTML.
     schriftFelder: [
-      { name: "wertSize", text: "Schriftgröße Wert" },
-      { name: "labelSize", text: "Schriftgröße Beschriftung" },
-      { name: "unitSize", text: "Schriftgröße Einheit" },
+      { name: "wertSize", text: T("Font size of the value") },
+      { name: "labelSize", text: T("Font size of the label") },
+      { name: "unitSize", text: T("Font size of the unit") },
     ],
     limits: {
       url: 127, label: 23, field: 31, unit: 15,
@@ -116,13 +112,7 @@ function slotsHandler() {
     async init() {
       await this.configLaden();
       await this.statusLaden();
-      await this.umgebungLaden();
       this.laden = false;
-      // Netz, Uhrzeit und Zone ändern sich selten — halbminütlich reicht, und der
-      // Statusabruf alle fünf Sekunden bleibt davon unberührt.
-      setInterval(() => {
-        if (!document.hidden) this.umgebungLaden();
-      }, 30000);
       // Werte regelmaessig nachziehen, solange kein Formular offen ist. Nicht im
       // Hintergrund-Tab (unnoetige Dauerlast auf dem Geraet) und nie ueberholend
       // (bei einem langsamen Abruf wuerden sich Anfragen sonst stapeln).
@@ -135,7 +125,7 @@ function slotsHandler() {
     // so benannt werden. Sonst sucht man den Fehler bei der Konfiguration.
     nichtAngemeldet(r) {
       if (r.status === 401) {
-        this.fehler = "Anmeldung nötig — bitte zuerst unter „Passwortschutz“ anmelden.";
+        this.fehler = T("Sign-in required. Please sign in on the page “Password” first.");
         return true;
       }
       return false;
@@ -146,12 +136,12 @@ function slotsHandler() {
         const r = await apiFetch("/api/v1/slots");
         if (this.nichtAngemeldet(r)) return;
         if (!r.ok) {
-          this.fehler = "Konfiguration konnte nicht gelesen werden.";
+          this.fehler = T("The configuration could not be read.");
           return;
         }
         const d = await r.json();
         if (!d || !Array.isArray(d.slots)) {
-          this.fehler = "Unerwartete Antwort beim Lesen der Konfiguration.";
+          this.fehler = T("Unexpected answer while reading the configuration.");
           return;
         }
         this.config = d;
@@ -163,114 +153,14 @@ function slotsHandler() {
         // Startproblem des Geraets (z. B. unlesbare Konfigurationsdatei) sichtbar
         // machen -- sonst wirkt eine leere Konfiguration wie gewollt.
         if (d.warnung) {
-          this.fehler = d.warnung;
+          this.fehler = T(d.warnung);
         }
       } catch (e) {
-        this.fehler = "Konfiguration nicht erreichbar";
+        this.fehler = T("Configuration not reachable");
       }
     },
 
     _statusLaeuft: false,
-    // Adresse, WLAN, Uhrzeit und Zone gehören nicht zum Werte-Status und werden
-    // deshalb getrennt geholt: zwei leichte Abrufe, die keine Datenquelle anfassen.
-    async umgebungLaden() {
-      try {
-        const r = await apiFetch("/api/v1/wifi/status");
-        if (r.ok) this.netz = await r.json();
-      } catch (e) {
-        /* bleibt leer -- der Kasten zeigt die Zeile dann nicht */
-      }
-      try {
-        const r = await apiFetch("/api/v1/ntp/status");
-        if (r.ok) this.zeit = await r.json();
-      } catch (e) {
-        /* wie oben */
-      }
-      if (!this.zone) {
-        try {
-          const r = await apiFetch("/api/v1/ntp/config");
-          if (r.ok) this.zone = (await r.json()).zeitzone || "";
-        } catch (e) {
-          /* wie oben */
-        }
-      }
-    },
-
-    // Laufzeit in Worten: Minuten, Stunden, Tage — je nachdem, was gerade aussagt.
-    dauerText(sekunden) {
-      const s = Number(sekunden) || 0;
-      if (s < 3600) return Math.floor(s / 60) + " min";
-      if (s < 86400) {
-        return Math.floor(s / 3600) + " h " + Math.floor((s % 3600) / 60) + " min";
-      }
-      const tage = Math.floor(s / 86400);
-      return tage + (tage === 1 ? " Tag " : " Tagen ") + Math.floor((s % 86400) / 3600) + " h";
-    },
-
-    // Das Kürzel der Zeitzone aus der POSIX-Regel: "CET-1CEST,…" → "MEZ/MESZ".
-    zonenName() {
-      const regel = String(this.zone || "");
-      if (!regel) return "";
-      const namen = { CET: "MEZ", CEST: "MESZ", GMT: "GMT", BST: "BST", UTC: "UTC" };
-      const teile = regel.match(/^([A-Za-z]+)[^A-Za-z]*([A-Za-z]+)?/);
-      if (!teile) return regel;
-      const eins = namen[teile[1]] || teile[1];
-      const zwei = teile[2] ? namen[teile[2]] || teile[2] : "";
-      return zwei && zwei !== eins ? eins + "/" + zwei : eins;
-    },
-
-    // Zustand des Geräts als Paare für den Kasten unter der Übersicht. Was das Gerät
-    // (noch) nicht sagt, bleibt weg — lieber eine Zeile weniger als „unbekannt".
-    get geraetInfo() {
-      const zeilen = [];
-      const g = this.geraet;
-      const kb = (n) => (Number(n) / 1024).toFixed(1).replace(".", ",") + " KB";
-
-      if (this.netz && this.netz.ip) zeilen.push({ name: "Adresse", wert: this.netz.ip });
-      if (this.netz && this.netz.ssid) {
-        const dbm = g && g.rssi ? `, ${g.rssi} dBm` : "";
-        zeilen.push({ name: "WLAN", wert: this.netz.ssid + dbm });
-      }
-      if (g && g.version) zeilen.push({ name: "Firmware", wert: g.version });
-      if (g && g.uptimeSec !== undefined) {
-        zeilen.push({ name: "Läuft seit", wert: this.dauerText(g.uptimeSec) });
-      }
-      if (this.zeit && this.zeit.lastSyncTime) {
-        // Die Uhrzeit kommt aus der Meldung des Geräts ("Synchronisiert: 2026-09-06
-        // 14:19:09") und steht damit in DESSEN Zeitzone. Aus dem Zeitstempel gerechnet
-        // stünde hier die Zeit des Browsers — mit dem Kürzel des Geräts dahinter, also
-        // schlicht falsch, sobald beide in verschiedenen Zonen stehen.
-        const treffer = String(this.zeit.lastStatus || "").match(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/);
-        const zone = this.zonenName();
-        const heute = new Date().toISOString().slice(0, 10);
-        const uhr = treffer ? (treffer[1] === heute ? treffer[2] : `${treffer[1]} ${treffer[2]}`) : "";
-        if (uhr) {
-          zeilen.push({
-            name: "Uhr gestellt",
-            wert: uhr + (zone ? ` (${zone})` : "") + (this.zeit.lastOk ? "" : " — fehlgeschlagen"),
-          });
-        } else if (!this.zeit.lastOk) {
-          zeilen.push({ name: "Uhr gestellt", wert: "fehlgeschlagen" });
-        }
-      }
-      if (g && g.freeHeap !== undefined) {
-        const frag = Number(g.heapFrag) || 0;
-        zeilen.push({ name: "Speicher frei", wert: `${kb(g.freeHeap)} (${frag} % fragmentiert)` });
-      }
-      if (this.config && Array.isArray(this.config.slots)) {
-        const belegt = this.config.slots.filter((s) => s && s.url).length;
-        zeilen.push({ name: "Werte", wert: `${belegt} von ${this.limits.slots}` });
-        const seiten = new Set(
-          this.config.slots.filter((s) => s && s.url && s.enabled).map((s) => s.page),
-        );
-        zeilen.push({
-          name: "Seiten belegt",
-          wert: `${seiten.size} von ${this.limits.pages}`,
-        });
-      }
-      return zeilen;
-    },
-
     async statusLaden() {
       if (this._statusLaeuft) return;
       this._statusLaeuft = true;
@@ -280,9 +170,8 @@ function slotsHandler() {
         if (!r.ok) return;
         const d = await r.json();
         this.status = d.slots || [];
-        this.geraet = d.geraet || null;
       } catch (e) {
-        this.fehler = "Status nicht erreichbar";
+        this.fehler = T("Status not reachable");
       } finally {
         this._statusLaeuft = false;
       }
@@ -331,9 +220,9 @@ function slotsHandler() {
       const st = this.statusVon(index);
       if (!st || !st.enabled || st.ageSec === undefined) return "";
       const a = Number(st.ageSec);
-      if (a < 60) return `vor ${a} s`;
-      if (a < 3600) return `vor ${Math.floor(a / 60)} min`;
-      return `vor ${Math.floor(a / 3600)} h`;
+      if (a < 60) return T("# s ago", a);
+      if (a < 3600) return T("# min ago", Math.floor(a / 60));
+      return T("# h ago", Math.floor(a / 3600));
     },
 
     // ---------- Seiteneinstellungen ----------
@@ -413,17 +302,17 @@ function slotsHandler() {
       const r = Number(this.eRotate);
       if (r !== 0 && (r < this.limits.rotateMin || r > this.limits.rotateMax)) {
         this.fehler =
-          `Wechselintervall: 0 zum Abschalten, sonst ${this.limits.rotateMin} bis ${this.limits.rotateMax} Sekunden.`;
+          T("Page change: 0 to turn it off, otherwise # to # seconds.", this.limits.rotateMin, this.limits.rotateMax);
         return;
       }
       if (Number(this.eHellModus) === 1) {
         if (!this.eHellUrl.trim().startsWith("http://")) {
-          this.fehler = "Der Schalter braucht eine Adresse, die mit http:// beginnt.";
+          this.fehler = T("The switch needs an address that starts with http://.");
           return;
         }
         const hs = Number(this.eHellSec);
         if (hs < this.limits.hellSecMin || hs > this.limits.hellSecMax) {
-          this.fehler = `Schalter-Intervall: ${this.limits.hellSecMin} bis ${this.limits.hellSecMax} Sekunden.`;
+          this.fehler = T("Interval of the switch: # to # seconds.", this.limits.hellSecMin, this.limits.hellSecMax);
           return;
         }
       }
@@ -453,15 +342,15 @@ function slotsHandler() {
         if (this.nichtAngemeldet(antwort)) return;
         const d = await antwort.json();
         if (!d.ok) {
-          this.fehler = ergebnisVon(r, d).text || "Speichern abgelehnt";
+          this.fehler = T(ergebnisVon(r, d).text || "Saving was rejected");
           return;
         }
-        this.meldung = "Einstellungen gespeichert.";
+        this.meldung = T("Settings saved.");
         setTimeout(() => (this.meldung = ""), 2500);
         this.zeigtEinstellungen = false;
         await this.configLaden();
       } catch (e) {
-        this.fehler = "Das Gerät hat das Speichern nicht bestätigt.";
+        this.fehler = T("The device did not confirm saving.");
       }
     },
 
@@ -478,7 +367,7 @@ function slotsHandler() {
       // bleibt es -- ihn als frei zu nehmen hiesse, ihn beim Speichern still zu ueberschreiben.
       const frei = this.config.slots.findIndex((s) => !s.url);
       if (frei < 0) {
-        this.fehler = "Alle Slots sind belegt — zuerst einen löschen.";
+        this.fehler = T("All places are in use, delete a value first.");
         return;
       }
       this.entwurf = leererEntwurf();
@@ -547,7 +436,7 @@ function slotsHandler() {
       this.fehler = "";
       this.testErgebnis = null;
       if (!this.entwurf.url.startsWith("http://")) {
-        this.fehler = "Die URL muss mit http:// beginnen (verschlüsselte Verbindungen kann das Gerät nicht).";
+        this.fehler = T("The address has to start with http:// (the device cannot use encrypted connections).");
         return;
       }
       this.testLaeuft = true;
@@ -564,7 +453,7 @@ function slotsHandler() {
           this.entwurf.field = "";
         }
       } catch (e) {
-        this.testErgebnis = { ok: false, error: "Das Gerät konnte die Adresse nicht abrufen." };
+        this.testErgebnis = { ok: false, error: T("The device could not fetch the address.") };
       } finally {
         this.testLaeuft = false;
       }
@@ -638,12 +527,12 @@ function slotsHandler() {
 
     weiter() {
       if (this.schritt === 1 && !(this.testErgebnis && this.testErgebnis.ok)) {
-        this.fehler = "Bitte zuerst die Adresse testen — sonst weiß niemand, ob das Gerät sie erreicht.";
+        this.fehler = T("Please test the address first, otherwise nobody knows whether the device can reach it.");
         return;
       }
       if (this.schritt === 4 && this.zeigtBalken() &&
           !(Number(this.entwurf.barMax) > Number(this.entwurf.barMin))) {
-        this.fehler = "Das Balken-Ende muss größer als der Anfang sein.";
+        this.fehler = T("The end of the bar has to be larger than the start.");
         return;
       }
       this.fehler = "";
@@ -666,11 +555,11 @@ function slotsHandler() {
     entwurfGueltig() {
       const e = this.entwurf;
       if (!String(e.url || "").startsWith("http://")) {
-        this.fehler = "Die URL muss mit http:// beginnen (verschlüsselte Verbindungen kann das Gerät nicht).";
+        this.fehler = T("The address has to start with http:// (the device cannot use encrypted connections).");
         return false;
       }
       if (byteLaenge(e.url) > this.limits.url) {
-        this.fehler = `Die URL ist zu lang (höchstens ${this.limits.url} Zeichen).`;
+        this.fehler = T("The address is too long (at most # characters).", this.limits.url);
         return false;
       }
       // Das Gerät zählt Bytes (UTF-8): Umlaute und ° belegen zwei. Und es zeichnet nur,
@@ -681,38 +570,37 @@ function slotsHandler() {
       const label = String(e.label || "");
       const unit = String(e.unit || "");
       const field = String(e.field || "");
-      const fremd = " enthält ein Zeichen, das das Display nicht kennt. Möglich: Buchstaben, Ziffern, Satzzeichen, Umlaute, ß und °.";
       if (byteLaenge(label) > this.limits.label) {
-        this.fehler = `Die Beschriftung ist zu lang (höchstens ${this.limits.label} Zeichen, Umlaute und ° zählen doppelt).`;
+        this.fehler = T("The label is too long (at most # characters, umlauts and ° count twice).", this.limits.label);
         return false;
       }
       if (!DISPLAY_ZEICHEN.test(label)) {
-        this.fehler = "Die Beschriftung" + fremd;
+        this.fehler = T("The label contains a character the display does not know. Possible: letters, digits, punctuation, ä ö ü, ß and °.");
         return false;
       }
       if (byteLaenge(unit) > this.limits.unit) {
-        this.fehler = `Die Einheit ist zu lang (höchstens ${this.limits.unit} Zeichen, Umlaute und ° zählen doppelt).`;
+        this.fehler = T("The unit is too long (at most # characters, umlauts and ° count twice).", this.limits.unit);
         return false;
       }
       if (!DISPLAY_ZEICHEN.test(unit)) {
-        this.fehler = "Die Einheit" + fremd;
+        this.fehler = T("The unit contains a character the display does not know. Possible: letters, digits, punctuation, ä ö ü, ß and °.");
         return false;
       }
       // Der Feldname wird nie gezeichnet: nur die Länge und keine Steuerzeichen.
       if (byteLaenge(field) > this.limits.field) {
-        this.fehler = `Der Feldname ist zu lang (höchstens ${this.limits.field} Zeichen).`;
+        this.fehler = T("The field name is too long (at most # characters).", this.limits.field);
         return false;
       }
       if (!OHNE_STEUERZEICHEN.test(field)) {
-        this.fehler = "Der Feldname enthält ein Steuerzeichen.";
+        this.fehler = T("The field name contains a control character.");
         return false;
       }
       if (Number(e.anzeige) !== 0 && !(Number(e.barMax) > Number(e.barMin))) {
-        this.fehler = "Das Balken-Ende muss größer als der Anfang sein.";
+        this.fehler = T("The end of the bar has to be larger than the start.");
         return false;
       }
       if (Number(e.pos) > this.maxPos(Number(e.page))) {
-        this.fehler = "Diesen Rasterplatz gibt es im Layout der gewählten Seite nicht.";
+        this.fehler = T("This place does not exist in the layout of the chosen page.");
         return false;
       }
       return true;
@@ -769,16 +657,16 @@ function slotsHandler() {
         if (this.nichtAngemeldet(r)) return;
         const d = await r.json();
         if (!d.ok) {
-          this.fehler = ergebnisVon(r, d).text || "Speichern abgelehnt";
+          this.fehler = T(ergebnisVon(r, d).text || "Saving was rejected");
           return;
         }
-        this.meldung = "Gespeichert.";
+        this.meldung = T("Saved.");
         setTimeout(() => (this.meldung = ""), 2500);
         this.modus = null;
         await this.configLaden();
         await this.statusLaden();
       } catch (err) {
-        this.fehler = "Das Gerät hat das Speichern nicht bestätigt.";
+        this.fehler = T("The device did not confirm saving.");
       }
     },
 
@@ -791,20 +679,20 @@ function slotsHandler() {
     },
 
     async loeschen(index) {
-      if (!confirm("Diesen Slot wirklich löschen?")) return;
+      if (!confirm(T("Really delete this value?"))) return;
       try {
         const r = await apiFetch(`/api/v1/slots/${index}`, { method: "DELETE" });
         if (this.nichtAngemeldet(r)) return;
         const d = await r.json();
         if (!d.ok) {
-          this.fehler = ergebnisVon(r, d).text || "Löschen abgelehnt";
+          this.fehler = T(ergebnisVon(r, d).text || "Deleting was rejected");
           return;
         }
         this.modus = null;
         await this.configLaden();
         await this.statusLaden();
       } catch (e) {
-        this.fehler = "Das Gerät hat das Löschen nicht bestätigt.";
+        this.fehler = T("The device did not confirm deleting.");
       }
     },
   };

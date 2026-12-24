@@ -36,6 +36,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 sandbox.window = sandbox;
 vm.createContext(sandbox);
+vm.runInContext(readFileSync(join(basis, "firmware/data/web/js/texte.js"), "utf8"), sandbox);
 vm.runInContext(readFileSync(join(basis, "firmware/data/web/js/utils.js"), "utf8"), sandbox);
 const { ergebnisVon } = sandbox;
 
@@ -81,6 +82,8 @@ const faelle = [
   ["Zeitserver leer", "/api/v1/ntp/config", { ntp_server: "" }],
   ["Passwort pruefen", "/api/v1/token/check", null],
   ["Drehung", "/api/v1/display/rotation", { rotation: 3 }],
+  ["Sprache des Displays", "/api/v1/display/language", { language: "de" }],
+  ["Sprache unbekannt", "/api/v1/display/language", { language: "fr" }],
   ["Protokoll leeren", "/api/v1/logs/clear", {}],
 ];
 

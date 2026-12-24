@@ -27,8 +27,8 @@ done
 
 ZIEL="$BASIS/dist/$VERSION"
 mkdir -p "$ZIEL"
-cp "$BUILD/firmware.bin" "$ZIEL/smalltv-firmware-$VERSION.bin"
-cp "$BUILD/littlefs.bin" "$ZIEL/smalltv-littlefs-$VERSION.bin"
+cp "$BUILD/firmware.bin" "$ZIEL/smalltv-firmware.bin"
+cp "$BUILD/littlefs.bin" "$ZIEL/smalltv-littlefs.bin"
 (cd "$ZIEL" && shasum -a 256 smalltv-*.bin > SHA256SUMS.txt)
 # MD5 dazu: Die Firmware verlangt seit v0.3.2 die Pruefsumme des Abbilds (Kopfzeile
 # X-Abbild-MD5). Die Update-Seite rechnet sie selbst, curl-Nutzer nehmen sie von hier.

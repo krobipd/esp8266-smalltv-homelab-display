@@ -37,6 +37,8 @@ class DisplayManager {
    public:
     static void begin();
     static void setRotation(uint8_t rotation);
+    /// Die Kachelanzeige beim naechsten Durchlauf vollstaendig neu malen lassen.
+    static void neuZeichnen();
     static Arduino_GFX* getGfx();
     static void drawStartup(String currentIP);
 

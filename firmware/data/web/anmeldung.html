@@ -1,12 +1,13 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Passwortschutz</title>
+    <title>Password protection</title>
     <link rel="stylesheet" href="./css/style.css" />
     <script src="./js/alpinejs.min.js" defer></script>
+    <script src="./js/texte.js"></script>
     <script src="./js/utils.js"></script>
     <script src="./js/themeSwitcher.js"></script>
     <script src="./js/anmeldungHandler.js"></script>
@@ -33,24 +34,23 @@
       <header id="header-placeholder"></header>
 
       <section x-data="anmeldungHandler()" x-init="init()">
-        <h2>Passwortschutz</h2>
+        <h2>Password protection</h2>
 
         <p>
-          Der Passwortschutz ist <strong>freiwillig</strong>: Ohne Passwort ist das
-          Display frei bedienbar. Wer eines festlegt, muss sich danach hier anmelden
-          — der Browser merkt sich die Anmeldung.
+          Password protection is <strong>optional</strong>: without a password anyone in your
+          network can use the display. If you set one, you have to sign in here afterwards. The
+          browser remembers it.
         </p>
 
         <!-- Zustand: Schutz AUS -->
         <template x-if="geprueft && !schutzAktiv">
           <div>
             <p>
-              <strong>Derzeit ist kein Passwort gesetzt</strong> — alle Seiten
-              funktionieren ohne Anmeldung.
+              <strong>No password is set at the moment</strong>, all pages work without signing in.
             </p>
 
-            <h3>Passwort festlegen (Schutz einschalten)</h3>
-            <label for="neues-passwort">Passwort</label>
+            <h3>Set a password (turn protection on)</h3>
+            <label for="neues-passwort">Password</label>
             <div class="password-row">
               <input
                 id="neues-passwort"
@@ -58,13 +58,13 @@
                 name="neues-passwort"
                 :type="zeigeNeues ? 'text' : 'password'"
                 autocomplete="new-password"
-                placeholder="Passwort eingeben"
+                placeholder="Enter the password"
                 @keydown.enter="passwortSetzen()"
               />
               <button
                 type="button"
                 @click="zeigeNeues = !zeigeNeues"
-                aria-label="Passwort anzeigen oder verbergen"
+                aria-label="Show or hide the password"
                 class="eye-btn"
               >
                 <svg x-show="!zeigeNeues" width="18" height="18" aria-hidden="true"><use href="#auge-zu" /></svg>
@@ -73,7 +73,7 @@
             </div>
             <div class="action-row">
               <button type="button" @click="passwortSetzen()" :disabled="laeuft">
-                Schutz einschalten
+                Turn protection on
               </button>
             </div>
             <p x-text="aenderMeldung"></p>
@@ -83,8 +83,8 @@
         <!-- Zustand: Schutz AN -->
         <template x-if="geprueft && schutzAktiv">
           <div>
-            <h3>Anmelden</h3>
-            <label for="passwort">Passwort</label>
+            <h3>Sign in</h3>
+            <label for="passwort">Password</label>
             <div class="password-row">
               <input
                 id="passwort"
@@ -92,13 +92,13 @@
                 name="passwort"
                 :type="zeigePasswort ? 'text' : 'password'"
                 autocomplete="current-password"
-                placeholder="Passwort eingeben"
+                placeholder="Enter the password"
                 @keydown.enter="anmelden()"
               />
               <button
                 type="button"
                 @click="zeigePasswort = !zeigePasswort"
-                aria-label="Passwort anzeigen oder verbergen"
+                aria-label="Show or hide the password"
                 class="eye-btn"
               >
                 <svg x-show="!zeigePasswort" width="18" height="18" aria-hidden="true"><use href="#auge-zu" /></svg>
@@ -107,18 +107,18 @@
             </div>
             <div class="action-row">
               <button type="button" @click="anmelden()" :disabled="laeuft">
-                Anmelden
+                Sign in
               </button>
               <button type="button" @click="abmelden()" :disabled="laeuft">
-                Abmelden
+                Sign out
               </button>
             </div>
             <p x-text="meldung"></p>
 
             <template x-if="angemeldet">
               <div>
-                <h3>Passwort ändern</h3>
-                <label for="neues-passwort2">Neues Passwort</label>
+                <h3>Change the password</h3>
+                <label for="neues-passwort2">New password</label>
                 <div class="password-row">
                   <input
                     id="neues-passwort2"
@@ -126,12 +126,12 @@
                     name="neues-passwort2"
                     :type="zeigeNeues ? 'text' : 'password'"
                     autocomplete="new-password"
-                    placeholder="Neues Passwort eingeben"
+                    placeholder="Enter the new password"
                   />
                   <button
                     type="button"
                     @click="zeigeNeues = !zeigeNeues"
-                    aria-label="Neues Passwort anzeigen oder verbergen"
+                    aria-label="Show or hide the new password"
                     class="eye-btn"
                   >
                     <svg x-show="!zeigeNeues" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -146,10 +146,10 @@
                 </div>
                 <div class="action-row">
                   <button type="button" @click="passwortSetzen()" :disabled="laeuft">
-                    Passwort ändern
+                    Change the password
                   </button>
                   <button type="button" class="danger" @click="schutzAufheben()" :disabled="laeuft">
-                    Schutz aufheben
+                    Turn protection off
                   </button>
                 </div>
                 <p x-text="aenderMeldung"></p>
@@ -158,8 +158,7 @@
 
             <p>
               <small>
-                Passwort vergessen? Der Rettungszugang des Geräts kann es
-                zurücksetzen — siehe Anleitung.
+                Forgot the password? The rescue mode of the device can reset it, see the guide.
               </small>
             </p>
           </div>

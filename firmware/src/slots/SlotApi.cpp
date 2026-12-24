@@ -49,7 +49,10 @@ Config* g_cfg = nullptr;
 
 /// Warnhinweis fuer die Oberflaeche (z. B. "Konfiguration war unlesbar") -- gesetzt
 /// beim Start, ausgeliefert mit GET /slots, bis der erste Speichervorgang gelingt.
-char g_ladeWarnung[96] = {0};
+// Lang genug fuer den laengsten Hinweis aus main.cpp. Mit 96 Zeichen fehlte bis v0.5.7
+// ausgerechnet das Ende: "bitte aus einer Sicherung wiederherstellen". Die Laengen prueft
+// tools/check_texte.py.
+char g_ladeWarnung[160] = {0};
 
 /// Gemeinsamer Persistenz-Schritt ALLER schreibenden Handler: speichert die
 /// Konfiguration; bei Erfolg ist ein Start-Warnhinweis Geschichte, bei einem
@@ -202,7 +205,7 @@ void SlotApi::sicherungPruefen() {
 
 void handleSlotsGet(Webserver* webserver) {
     if (g_cfg == nullptr) {
-        sendeFehler(webserver, HTTP_CODE_INTERNAL_ERROR, "Konfiguration nicht geladen");
+        sendeFehler(webserver, HTTP_CODE_INTERNAL_ERROR, "Configuration not loaded");
         return;
     }
 
@@ -237,11 +240,11 @@ void handleSlotsGet(Webserver* webserver) {
 
 void handleSlotsSave(Webserver* webserver) {
     if (g_cfg == nullptr) {
-        sendeFehler(webserver, HTTP_CODE_INTERNAL_ERROR, "Konfiguration nicht geladen");
+        sendeFehler(webserver, HTTP_CODE_INTERNAL_ERROR, "Configuration not loaded");
         return;
     }
     if (!webserver->raw().hasArg("plain") || webserver->raw().arg("plain").length() == 0) {
-        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "leere Anfrage");
+        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Empty request");
         return;
     }
 
@@ -253,12 +256,12 @@ void handleSlotsSave(Webserver* webserver) {
     // der Koerper zweimal gelesen, was zwei JSON-Speicherbereiche fuer eine Zahl kostete.
     JsonDocument doc;
     if (deserializeJson(doc, koerper)) {
-        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Anfrage ist kein gueltiges JSON");
+        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Request is not valid JSON");
         return;
     }
     const int index = doc["index"] | -1;
     if (index < 0 || index >= (int)MAX_SLOTS) {
-        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Slot-Nummer ausserhalb des Bereichs");
+        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Slot number out of range");
         return;
     }
 
@@ -281,10 +284,10 @@ void handleSlotsSave(Webserver* webserver) {
     // Beschriftung, Platz oder Darstellung koennen sich geaendert haben -- das erkennt
     // der Kachelvergleich nicht, er sieht nur Werte. Also alles neu zeichnen.
     SlotDisplay::neuZeichnen();
-    Logger::info("Slot gespeichert");
+    Logger::info("Slot saved");
 
     JsonDocument antwort;
-    setzeErgebnis(antwort, true, "Wert gespeichert");
+    setzeErgebnis(antwort, true, "Value saved");
     sendeJson(webserver, HTTP_CODE_OK, antwort);
 }
 
@@ -293,7 +296,7 @@ void handleSlotsDelete(Webserver* webserver) {
         return;
     }
     if (g_cfg == nullptr) {
-        sendeFehler(webserver, HTTP_CODE_INTERNAL_ERROR, "Konfiguration nicht geladen");
+        sendeFehler(webserver, HTTP_CODE_INTERNAL_ERROR, "Configuration not loaded");
         return;
     }
 
@@ -301,18 +304,18 @@ void handleSlotsDelete(Webserver* webserver) {
     // aus "abc" eine 0 -- ein Tippfehler in der URL wuerde sonst still Slot 0 loeschen.
     const String& roh = webserver->raw().pathArg(0);
     if (roh.length() == 0 || roh.length() > 2) {
-        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Slot-Nummer ungueltig");
+        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Slot number is not valid");
         return;
     }
     for (size_t z = 0; z < roh.length(); z++) {
         if (roh[z] < '0' || roh[z] > '9') {
-            sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Slot-Nummer ungueltig");
+            sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Slot number is not valid");
             return;
         }
     }
     const int index = roh.toInt();
     if (index >= (int)MAX_SLOTS) {
-        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Slot-Nummer ausserhalb des Bereichs");
+        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Slot number out of range");
         return;
     }
 
@@ -325,19 +328,19 @@ void handleSlotsDelete(Webserver* webserver) {
     SlotDisplay::neuZeichnen();
 
     JsonDocument doc;
-    setzeErgebnis(doc, true, "Wert geloescht");
+    setzeErgebnis(doc, true, "Value deleted");
     sendeJson(webserver, HTTP_CODE_OK, doc);
 }
 
 void handleSlotsTest(Webserver* webserver) {
     if (!webserver->raw().hasArg("plain")) {
-        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "leere Anfrage");
+        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Empty request");
         return;
     }
 
     JsonDocument anfrage;
     if (deserializeJson(anfrage, webserver->raw().arg("plain"))) {
-        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Anfrage ist kein gueltiges JSON");
+        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Request is not valid JSON");
         return;
     }
     const char* url = anfrage["url"] | "";
@@ -351,7 +354,7 @@ void handleSlotsTest(Webserver* webserver) {
                                        sizeof(fehler));
 
     JsonDocument doc;
-    setzeErgebnis(doc, ok, ok ? "Adresse erreichbar" : fehler);
+    setzeErgebnis(doc, ok, ok ? "Address reachable" : fehler);
     doc["httpStatus"] = status;
     // ArduinoJson 7 KOPIERT auch einen const char* ins Dokument (anders als Fassung 6,
     // auf die dieser Kommentar frueher baute). Die Vorschau liegt also kurz doppelt im
@@ -383,7 +386,7 @@ void handleSlotsTest(Webserver* webserver) {
 
 void handleSlotsStatus(Webserver* webserver) {
     if (g_cfg == nullptr) {
-        sendeFehler(webserver, HTTP_CODE_INTERNAL_ERROR, "Konfiguration nicht geladen");
+        sendeFehler(webserver, HTTP_CODE_INTERNAL_ERROR, "Configuration not loaded");
         return;
     }
 
@@ -439,17 +442,17 @@ void handleSlotsStatus(Webserver* webserver) {
 
 void handleSlotsSettings(Webserver* webserver) {
     if (g_cfg == nullptr) {
-        sendeFehler(webserver, HTTP_CODE_INTERNAL_ERROR, "Konfiguration nicht geladen");
+        sendeFehler(webserver, HTTP_CODE_INTERNAL_ERROR, "Configuration not loaded");
         return;
     }
     if (!webserver->raw().hasArg("plain")) {
-        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "leere Anfrage");
+        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Empty request");
         return;
     }
 
     JsonDocument doc;
     if (deserializeJson(doc, webserver->raw().arg("plain"))) {
-        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Anfrage ist kein gueltiges JSON");
+        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Request is not valid JSON");
         return;
     }
 
@@ -470,10 +473,10 @@ void handleSlotsSettings(Webserver* webserver) {
     SlotRuntime::hellZuruecksetzen();
     SlotDisplay::helligkeitAnwenden();
     SlotDisplay::neuZeichnen();
-    Logger::info("Seiteneinstellungen gespeichert");
+    Logger::info("Page settings saved");
 
     JsonDocument antwort;
-    setzeErgebnis(antwort, true, "Einstellungen gespeichert");
+    setzeErgebnis(antwort, true, "Settings saved");
     sendeJson(webserver, HTTP_CODE_OK, antwort);
 }
 
@@ -489,7 +492,7 @@ void handleSlotsSettings(Webserver* webserver) {
 // weiter, und fuer das Aendern eines einzelnen Werts ist er der richtige.
 void handleSlotsRestore(Webserver* webserver) {
     if (g_cfg == nullptr) {
-        sendeFehler(webserver, HTTP_CODE_INTERNAL_ERROR, "Konfiguration nicht geladen");
+        sendeFehler(webserver, HTTP_CODE_INTERNAL_ERROR, "Configuration not loaded");
         return;
     }
 
@@ -498,7 +501,7 @@ void handleSlotsRestore(Webserver* webserver) {
         return;
     }
     if (!doc["slots"].is<JsonArrayConst>()) {
-        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "Sicherung ohne Werte-Liste");
+        sendeFehler(webserver, HTTP_CODE_BAD_REQUEST, "The backup has no list of values");
         return;
     }
 
@@ -525,10 +528,10 @@ void handleSlotsRestore(Webserver* webserver) {
     for (const auto& s : g_cfg->slots) {
         if (s.url[0] != 0) anzahl++;
     }
-    Logger::info("Konfiguration aus Sicherung uebernommen", "Slots");
+    Logger::info("Configuration restored from a backup", "Slots");
 
     JsonDocument antwort;
-    setzeErgebnis(antwort, true, "Sicherung uebernommen");
+    setzeErgebnis(antwort, true, "Backup restored");
     antwort["werte"] = anzahl;
     sendeJson(webserver, HTTP_CODE_OK, antwort);
 }
@@ -538,7 +541,7 @@ void handleSlotsRestore(Webserver* webserver) {
 // der ruft die Datenquellen ab, und die Startseite hat damit nichts zu schaffen.
 void handleGeraet(Webserver* webserver) {
     JsonDocument doc;
-    setzeErgebnis(doc, true, "Geraetezustand");
+    setzeErgebnis(doc, true, "Device state");
 
     doc["version"] = PROJECT_VER_STR;
     doc["freeHeap"] = ESP.getFreeHeap();           // NOLINT(readability-static-accessed-through-instance)
@@ -669,7 +672,7 @@ static void ordnerSumme(const String& pfad, uint16_t& anzahl, uint32_t& bytes,
 /// Vergleich hier selbst: belegt gegen die Summe aller Dateien.
 void handleDateien(Webserver* webserver) {
     JsonDocument doc;
-    setzeErgebnis(doc, true, "Dateien");
+    setzeErgebnis(doc, true, "Files");
 
     uint32_t summeAlle = 0;
     uint32_t summeBloecke = 0;

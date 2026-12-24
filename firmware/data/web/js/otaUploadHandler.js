@@ -22,7 +22,7 @@ async function abbildArtErkennen(file) {
 
 function artText(art) {
   if (art === ART_FIRMWARE) return "Firmware";
-  if (art === ART_DATEISYSTEM) return "Oberfläche (Dateisystem)";
+  if (art === ART_DATEISYSTEM) return T("Web interface (file system)");
   return "";
 }
 
@@ -39,22 +39,20 @@ function otaUploadHandler() {
     async uploadFile() {
       const fileInput = this.$refs.fileInput;
       if (!fileInput.files.length) {
-        this.uploadMessage = "Bitte eine Datei auswählen";
+        this.uploadMessage = T("Please choose a file");
         return;
       }
 
       const file = fileInput.files[0];
       if (!file.name.toLowerCase().endsWith(".bin")) {
-        this.uploadMessage = "Nur .bin-Dateien sind zulässig";
+        this.uploadMessage = T("Only .bin files are allowed");
         return;
       }
 
       const art = await abbildArtErkennen(file);
       if (art === null) {
         this.uploadMessage =
-          "Diese Datei ist weder ein Firmware- noch ein Dateisystem-Abbild. " +
-          "Es wird nichts geschrieben — lieber abbrechen als den falschen " +
-          "Speicherbereich überschreiben.";
+          T("This file is neither a firmware nor a file system image. Nothing has been written.");
         return;
       }
       this.erkannteArt = art;
@@ -65,7 +63,7 @@ function otaUploadHandler() {
 
       // Pruefsumme des ganzen Abbilds: Das Geraet aktiviert nur, was unversehrt ankam --
       // der Updater selbst prueft sonst nur das erste Byte (kein Rollback auf diesem Chip).
-      this.uploadMessage = "Prüfsumme wird berechnet …";
+      this.uploadMessage = T("Calculating the checksum …");
       const pruefsumme = md5Bytes(new Uint8Array(await file.arrayBuffer()));
 
       this.uploading = true;
@@ -88,7 +86,7 @@ function otaUploadHandler() {
           const remaining = e.total - e.loaded;
           if (rate > 0) {
             const eta = Math.round(remaining / rate);
-            this.etaText = "noch ~" + eta + " s";
+            this.etaText = T("about # s left", eta);
           } else {
             this.etaText = "";
           }
@@ -107,29 +105,29 @@ function otaUploadHandler() {
             // Auswertung sah ein verworfenes Update wie ein gelungenes aus.
             const abgelehnt = data.status === "error";
             this.uploadMessage =
-              (abgelehnt ? "Abgelehnt: " : "") +
-              (data.message || (abgelehnt ? "Update abgelehnt" : "Hochladen abgeschlossen"));
+              (abgelehnt ? T("Rejected:") + " " : "") +
+              T(data.message || (abgelehnt ? "Update rejected" : "Upload finished"));
             this.progress = abgelehnt ? 0 : 100;
             this.etaText = "";
           } else {
             this.uploadMessage =
-              "Fehler: " + (this.xhr.responseText || this.xhr.status);
+              T("Error:") + " " + (this.xhr.responseText || this.xhr.status);
           }
         } catch (e) {
-          this.uploadMessage = "Hochladen abgeschlossen";
+          this.uploadMessage = T("Upload finished");
         }
         this.xhr = null;
       };
 
       this.xhr.onerror = () => {
         this.uploading = false;
-        this.uploadMessage = "Hochladen fehlgeschlagen";
+        this.uploadMessage = T("Upload failed");
         this.xhr = null;
       };
 
       this.xhr.onabort = () => {
         this.uploading = false;
-        this.uploadMessage = "Hochladen abgebrochen";
+        this.uploadMessage = T("Upload cancelled");
         this.xhr = null;
       };
 
@@ -156,7 +154,7 @@ function otaUploadHandler() {
       this.erkanntText = artText(art);
       if (art === null) {
         this.uploadMessage =
-          "Unbekanntes Abbild — weder Firmware noch Dateisystem.";
+          T("Unknown image, neither firmware nor file system.");
       }
     },
 

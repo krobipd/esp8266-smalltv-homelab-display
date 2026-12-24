@@ -172,35 +172,35 @@ inline bool leseBereich(JsonVariantConst v, long standard, long min, long max,
 inline bool slotFromDoc(JsonDocument& doc, const Config& cfg, uint8_t slotIndex, Slot& out,
                         char* errOut, size_t errSize) {
     if (slotIndex >= MAX_SLOTS) {
-        setErr(errOut, errSize, "Slot-Nummer ausserhalb des Bereichs");
+        setErr(errOut, errSize, "Slot number out of range");
         return false;
     }
 
     // Erst die Rohlaengen pruefen, dann kopieren (siehe rohlaengePasst).
     if (!rohlaengePasst(doc["url"], URL_LEN)) {
         char meldung[64];
-        snprintf(meldung, sizeof(meldung), "URL ist zu lang (max %u Zeichen)", (unsigned)(URL_LEN - 1));
+        snprintf(meldung, sizeof(meldung), "URL is too long (max %u characters)", (unsigned)(URL_LEN - 1));
         setErr(errOut, errSize, meldung);
         return false;
     }
     if (!rohlaengePasst(doc["label"], LABEL_LEN)) {
         char meldung[80];
         snprintf(meldung, sizeof(meldung),
-                 "Beschriftung ist zu lang (max %u Zeichen, Umlaute zaehlen doppelt)",
+                 "Label is too long (max %u characters, umlauts count twice)",
                  (unsigned)(LABEL_LEN - 1));
         setErr(errOut, errSize, meldung);
         return false;
     }
     if (!rohlaengePasst(doc["field"], FIELD_LEN)) {
         char meldung[64];
-        snprintf(meldung, sizeof(meldung), "Feldname ist zu lang (max %u Zeichen)", (unsigned)(FIELD_LEN - 1));
+        snprintf(meldung, sizeof(meldung), "Field name is too long (max %u characters)", (unsigned)(FIELD_LEN - 1));
         setErr(errOut, errSize, meldung);
         return false;
     }
     if (!rohlaengePasst(doc["unit"], UNIT_LEN)) {
         char meldung[80];
         snprintf(meldung, sizeof(meldung),
-                 "Einheit ist zu lang (max %u Zeichen, Umlaute zaehlen doppelt)",
+                 "Unit is too long (max %u characters, umlauts count twice)",
                  (unsigned)(UNIT_LEN - 1));
         setErr(errOut, errSize, meldung);
         return false;
@@ -215,7 +215,7 @@ inline bool slotFromDoc(JsonDocument& doc, const Config& cfg, uint8_t slotIndex,
 
     if (!slotUrlValid(s.url)) {
         char meldung[72];
-        snprintf(meldung, sizeof(meldung), "URL ungueltig (nur http://, max %u Zeichen)",
+        snprintf(meldung, sizeof(meldung), "URL is not valid (only http://, max %u characters)",
                  (unsigned)(URL_LEN - 1));
         setErr(errOut, errSize, meldung);
         return false;
@@ -228,38 +228,38 @@ inline bool slotFromDoc(JsonDocument& doc, const Config& cfg, uint8_t slotIndex,
     // abgewiesen, nicht still ersetzt -- sonst stuende Muell auf dem Display, und der
     // Nutzer wuesste nicht, warum. Der Feldname wird nie gezeichnet.
     if (s.label[0] != 0 && !anzeigeTextValid(s.label, LABEL_LEN)) {
-        setErr(errOut, errSize, "Beschriftung ungueltig (zu lang oder Zeichen, das das Display nicht kennt)");
+        setErr(errOut, errSize, "Label is not valid (too long or a character the display does not know)");
         return false;
     }
     if (s.field[0] != 0 && !slotTextValid(s.field, FIELD_LEN)) {
-        setErr(errOut, errSize, "Feldname ungueltig");
+        setErr(errOut, errSize, "Field name is not valid");
         return false;
     }
     if (s.unit[0] != 0 && !anzeigeTextValid(s.unit, UNIT_LEN)) {
-        setErr(errOut, errSize, "Einheit ungueltig (zu lang oder Zeichen, das das Display nicht kennt)");
+        setErr(errOut, errSize, "Unit is not valid (too long or a character the display does not know)");
         return false;
     }
 
     long wert = 0;
     char meldung[72];
-    snprintf(meldung, sizeof(meldung), "Nachkommastellen nur 0 bis %u", (unsigned)DECIMALS_MAX);
+    snprintf(meldung, sizeof(meldung), "Decimal places only 0 to %u", (unsigned)DECIMALS_MAX);
     if (!leseBereich(doc["decimals"], 0, 0, DECIMALS_MAX, meldung,
                      wert, errOut, errSize)) return false;
     s.decimals = (uint8_t)wert;
 
-    snprintf(meldung, sizeof(meldung), "Intervall nur %u bis %u Sekunden",
+    snprintf(meldung, sizeof(meldung), "Interval only %u to %u seconds",
              (unsigned)REFRESH_SEC_MIN, (unsigned)REFRESH_SEC_MAX);
     if (!leseBereich(doc["refreshSec"], 0, REFRESH_SEC_MIN, REFRESH_SEC_MAX, meldung,
                      wert, errOut, errSize)) return false;
     s.refreshSec = (uint16_t)wert;
 
-    if (!leseBereich(doc["page"], 0, 1, MAX_PAGES, "Seite ausserhalb des Bereichs",
+    if (!leseBereich(doc["page"], 0, 1, MAX_PAGES, "Page out of range",
                      wert, errOut, errSize)) return false;
     s.page = (uint8_t)wert;
 
     PageLayout layout = (PageLayout)cfg.layout[s.page - 1];
     if (!leseBereich(doc["pos"], 0, 0, maxPosForLayout(layout),
-                     "Rasterplatz gibt es in diesem Seitenlayout nicht",
+                     "This place does not exist in this page layout",
                      wert, errOut, errSize)) return false;
     s.pos = (uint8_t)wert;
 
@@ -271,42 +271,42 @@ inline bool slotFromDoc(JsonDocument& doc, const Config& cfg, uint8_t slotIndex,
         // Wiedereinschalten koennte der Wert nicht mehr zurueck an seine Stelle.
         // Wer den Platz wirklich braucht, loescht oder verschiebt den alten Slot.
         if (andere.url[0] != 0 && andere.page == s.page && andere.pos == s.pos) {
-            setErr(errOut, errSize, "Rasterplatz ist bereits belegt");
+            setErr(errOut, errSize, "This place is already in use");
             return false;
         }
     }
 
     if (!leseBereich(doc["wertSize"], STD_WERT_SIZE, MIN_TEXT_STUFE, MAX_TEXT_STUFE,
-                     "Schriftstufe des Werts ausserhalb des Bereichs", wert, errOut, errSize))
+                     "Font size of the value out of range", wert, errOut, errSize))
         return false;
     s.wertSize = (uint8_t)wert;
 
     if (!leseBereich(doc["labelSize"], STD_LABEL_SIZE, MIN_TEXT_STUFE, MAX_TEXT_STUFE,
-                     "Schriftstufe der Beschriftung ausserhalb des Bereichs", wert, errOut, errSize))
+                     "Font size of the label out of range", wert, errOut, errSize))
         return false;
     s.labelSize = (uint8_t)wert;
 
     if (!leseBereich(doc["unitSize"], STD_UNIT_SIZE, MIN_TEXT_STUFE, MAX_TEXT_STUFE,
-                     "Schriftstufe der Einheit ausserhalb des Bereichs", wert, errOut, errSize))
+                     "Font size of the unit out of range", wert, errOut, errSize))
         return false;
     s.unitSize = (uint8_t)wert;
 
     // Kein Bereich zu pruefen: alles ausser einer echten Falschmeldung heisst "daneben".
     s.einheitDaneben = doc["einheitDaneben"] | STD_EINHEIT_DANEBEN;
 
-    if (!leseBereich(doc["color"], 0xFFFFL, 0, 0xFFFFL, "Farbwert ausserhalb des Bereichs",
+    if (!leseBereich(doc["color"], 0xFFFFL, 0, 0xFFFFL, "Color value out of range",
                      wert, errOut, errSize)) return false;
     s.color = (uint16_t)wert;
 
     if (!leseBereich(doc["anzeige"], ANZEIGE_ZAHL, 0, ANZEIGE_BALKEN_ZAHL,
-                     "Darstellungsart unbekannt", wert, errOut, errSize)) return false;
+                     "Unknown kind of display", wert, errOut, errSize)) return false;
     s.anzeige = (uint8_t)wert;
     s.barMin = doc["barMin"] | 0.0f;
     s.barMax = doc["barMax"] | 100.0f;
     // Nur pruefen, wenn ueberhaupt ein Balken gezeichnet wird -- sonst waeren
     // Vorgabewerte fuer eine reine Zahlenkachel ein Grund zur Ablehnung.
     if (s.anzeige != ANZEIGE_ZAHL && !(s.barMax > s.barMin)) {
-        setErr(errOut, errSize, "Balken-Ende muss groesser als der Anfang sein");
+        setErr(errOut, errSize, "The end of the bar has to be larger than the start");
         return false;
     }
 
@@ -324,7 +324,7 @@ inline bool slotFromJson(const char* json, const Config& cfg, uint8_t slotIndex,
                          char* errOut, size_t errSize) {
     JsonDocument doc;
     if (deserializeJson(doc, json)) {
-        setErr(errOut, errSize, "Eingabe ist kein gueltiges JSON");
+        setErr(errOut, errSize, "Input is not valid JSON");
         return false;
     }
     return slotFromDoc(doc, cfg, slotIndex, out, errOut, errSize);
@@ -372,13 +372,13 @@ inline bool settingsFromDoc(JsonDocument& doc, Config& cfg, char* errOut, size_t
     if (rotate != 0 && (rotate < ROTATE_SEC_MIN || rotate > ROTATE_SEC_MAX)) {
         char meldung[80];
         snprintf(meldung, sizeof(meldung),
-                 "Wechselintervall nur 0 (aus) oder %u bis %u Sekunden",
+                 "Page change only 0 (off) or %u to %u seconds",
                  (unsigned)ROTATE_SEC_MIN, (unsigned)ROTATE_SEC_MAX);
         setErr(errOut, errSize, meldung);
         return false;
     }
     if (colorWarn < 0 || colorWarn > 0xFFFFL || colorAlarm < 0 || colorAlarm > 0xFFFFL) {
-        setErr(errOut, errSize, "Farbwert ausserhalb des Bereichs");
+        setErr(errOut, errSize, "Color value out of range");
         return false;
     }
 
@@ -388,7 +388,7 @@ inline bool settingsFromDoc(JsonDocument& doc, Config& cfg, char* errOut, size_t
             const long t = teilungen[i] | (long)TEILUNG_AUTOMATISCH;
             if (t != TEILUNG_AUTOMATISCH && (t < MIN_TEILUNG || t > MAX_TEILUNG)) {
                 setErr(errOut, errSize,
-                       "Aufteilung nur 0 (automatisch) oder 20 bis 80 Prozent");
+                       "Split only 0 (automatic) or 20 to 80 percent");
                 return false;
             }
             neueTeilung[i] = (uint8_t)t;
@@ -400,7 +400,7 @@ inline bool settingsFromDoc(JsonDocument& doc, Config& cfg, char* errOut, size_t
         for (uint8_t i = 0; i < MAX_PAGES && i < layouts.size(); i++) {
             const long l = layouts[i] | (long)LAYOUT_VIER;
             if (l < 0 || l > (long)LAYOUT_VIER) {
-                setErr(errOut, errSize, "Unbekanntes Seitenlayout");
+                setErr(errOut, errSize, "Unknown page layout");
                 return false;
             }
             neuesLayout[i] = (uint8_t)l;
@@ -416,17 +416,17 @@ inline bool settingsFromDoc(JsonDocument& doc, Config& cfg, char* errOut, size_t
         if (s.url[0] == 0) continue;
         if (s.pos > maxPosForLayout((PageLayout)neuesLayout[s.page - 1])) {
             setErr(errOut, errSize,
-                   "Ein Wert liegt auf einem Platz, den das neue Layout nicht hat");
+                   "A value uses a place that the new layout does not have");
             return false;
         }
     }
 
     if (modus < 0 || modus > 1) {
-        setErr(errOut, errSize, "Unbekannter Helligkeits-Modus");
+        setErr(errOut, errSize, "Unknown brightness mode");
         return false;
     }
     if (!rohlaengePasst(doc["hellUrl"], URL_LEN) || !rohlaengePasst(doc["hellField"], FIELD_LEN)) {
-        setErr(errOut, errSize, "Adresse oder Feld des Schalters ist zu lang");
+        setErr(errOut, errSize, "Address or field of the switch is too long");
         return false;
     }
     if (!doc["hellUrl"].isNull()) {
@@ -438,20 +438,20 @@ inline bool settingsFromDoc(JsonDocument& doc, Config& cfg, char* errOut, size_t
     // Nur pruefen, wenn der Schalter ueberhaupt genutzt wird -- sonst waere ein leeres
     // Feld im festen Modus ein Grund zur Ablehnung.
     if (modus == 1 && !slotUrlValid(neueUrl)) {
-        setErr(errOut, errSize, "Schalter braucht eine gueltige Adresse (nur http://)");
+        setErr(errOut, errSize, "The switch needs a valid address (only http://)");
         return false;
     }
     // Immer pruefen, nicht nur bei aktivem Schalter: Ein Wert ausserhalb des Bereichs
     // wuerde beim Giessen in uint16 modulo gekuerzt und stuende dann falsch in der Datei.
     if (hellSec < HELL_SEC_MIN || hellSec > HELL_SEC_MAX) {
         char meldung[72];
-        snprintf(meldung, sizeof(meldung), "Schalter-Intervall nur %u bis %u Sekunden",
+        snprintf(meldung, sizeof(meldung), "Interval of the switch only %u to %u seconds",
                  (unsigned)HELL_SEC_MIN, (unsigned)HELL_SEC_MAX);
         setErr(errOut, errSize, meldung);
         return false;
     }
     if (von < 0 || von > 23 || bis < 0 || bis > 23) {
-        setErr(errOut, errSize, "Nachtmodus: Stunden nur 0 bis 23");
+        setErr(errOut, errSize, "Night mode: hours only 0 to 23");
         return false;
     }
 
@@ -648,12 +648,12 @@ inline void configFromDoc(JsonDocument& doc, Config& out) {
 // Bequemlichkeitsfassung fuer die Host-Tests: JSON als Zeichenkette.
 inline bool configFromJson(const char* json, Config& out, char* errOut, size_t errSize) {
     if (json == nullptr || json[0] == 0) {
-        setErr(errOut, errSize, "leere Konfiguration");
+        setErr(errOut, errSize, "empty configuration");
         return false;
     }
     JsonDocument doc;
     if (deserializeJson(doc, json)) {
-        setErr(errOut, errSize, "Konfiguration ist kein gueltiges JSON");
+        setErr(errOut, errSize, "configuration is not valid JSON");
         return false;
     }
     configFromDoc(doc, out);

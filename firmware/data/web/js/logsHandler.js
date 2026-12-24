@@ -13,7 +13,7 @@ function logsHandler() {
           this.logs = data.logs || [];
         })
         .catch((err) => {
-          this.message = "Protokoll nicht abrufbar";
+          this.message = T("Log not available");
           console.error(err);
         })
         .finally(() => {
@@ -38,10 +38,10 @@ function logsHandler() {
           a.click();
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
-          this.message = "Download gestartet";
+          this.message = T("Download started");
         })
         .catch((err) => {
-          this.message = "Download fehlgeschlagen";
+          this.message = T("Download failed");
           console.error(err);
         })
         .finally(() => {
@@ -50,7 +50,7 @@ function logsHandler() {
     },
 
     clearLogs() {
-      if (!confirm("Protokoll wirklich leeren?")) return;
+      if (!confirm(T("Really clear the log?"))) return;
       this.loading = true;
       this.message = "";
       apiFetch("/api/v1/logs/clear", { method: "POST" })
@@ -58,13 +58,13 @@ function logsHandler() {
         .then((data) => {
           if (data.ok) {
             this.logs = [];
-            this.message = "Protokoll geleert";
+            this.message = T("Log cleared");
           } else {
-            this.message = data.text || "Leeren fehlgeschlagen";
+            this.message = T(data.text || "Clearing failed");
           }
         })
         .catch((err) => {
-          this.message = "Leeren fehlgeschlagen";
+          this.message = T("Clearing failed");
           console.error(err);
         })
         .finally(() => {

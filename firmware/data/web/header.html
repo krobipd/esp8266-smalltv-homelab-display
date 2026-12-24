@@ -2,8 +2,17 @@
   <h1 id="header-title">Placeholder title</h1>
   <div x-data="themeSwitcher()">
     <button
+      id="sprach-knopf"
+      type="button"
+      onclick="spracheWechseln()"
+      aria-label="Switch the language"
+      class="theme-switch-btn"
+    >
+      DE
+    </button>
+    <button
       @click="toggleTheme"
-      aria-label="Farbschema wechseln"
+      aria-label="Switch between light and dark"
       class="theme-switch-btn"
     >
       <span
@@ -70,16 +79,16 @@
      Seite nur einen Zurueck-Link -- jede Seite navigierte anders. Die aktive Seite
      markiert utils.js nach dem Laden (Klasse "act"). -->
 <nav id="seiten-nav">
-  <a href="./index.html"><button type="button" class="btn">Übersicht</button></a>
-  <a href="./slots.html"><button type="button" class="btn">Werte</button></a>
-  <a href="./wifi.html"><button type="button" class="btn">WLAN</button></a>
-  <a href="./ntp.html"><button type="button" class="btn">Uhrzeit</button></a>
-  <a href="./rotation.html"><button type="button" class="btn">Drehung</button></a>
+  <a href="./index.html"><button type="button" class="btn">Overview</button></a>
+  <a href="./slots.html"><button type="button" class="btn">Values</button></a>
+  <a href="./wifi.html"><button type="button" class="btn">Wi-Fi</button></a>
+  <a href="./ntp.html"><button type="button" class="btn">Time</button></a>
+  <a href="./rotation.html"><button type="button" class="btn">Screen</button></a>
   <a href="./update.html"><button type="button" class="btn">Update</button></a>
-  <a href="./anmeldung.html"><button type="button" class="btn">Passwort</button></a>
-  <a href="./logs.html"><button type="button" class="btn">Protokoll</button></a>
+  <a href="./anmeldung.html"><button type="button" class="btn">Password</button></a>
+  <a href="./logs.html"><button type="button" class="btn">Log</button></a>
 </nav>
 <!-- Anmeldehinweis: utils.js blendet ihn ein, sobald eine Antwort 401 ist -- auf jeder Seite. -->
 <p id="anmelde-hinweis" class="err small" hidden>
-  Anmeldung nötig — bitte zuerst unter <a href="./anmeldung.html">Passwort</a> anmelden.
+  Sign-in required. Please sign in under <a href="./anmeldung.html">Password</a> first.
 </p>

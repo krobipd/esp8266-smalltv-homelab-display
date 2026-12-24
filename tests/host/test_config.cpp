@@ -244,7 +244,7 @@ int main() {
         e4[0] = 0;
         PRUEFE(!slotFromJson("{\"url\":\"http://192.0.2.10/a\",\"label\":\"A\",\"unit\":\"\\u03a9\","
                              "\"refreshSec\":30,\"page\":3,\"pos\":0}", frei, 0, g, e4, sizeof(e4)));
-        PRUEFE(strstr(e4, "Display") != nullptr);
+        PRUEFE(strstr(e4, "display") != nullptr);
         // Der Feldname wird nie gezeichnet -- ihn trifft die Display-Regel nicht.
         e4[0] = 0;
         PRUEFE(slotFromJson("{\"url\":\"http://192.0.2.10/a\",\"label\":\"A\",\"field\":\"\\u03a9\","

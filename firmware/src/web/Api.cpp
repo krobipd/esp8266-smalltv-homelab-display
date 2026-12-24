@@ -25,6 +25,7 @@
 #include "web/Webserver.h"
 #include "abbild_art.h"
 #include "web/Api.h"
+#include "display/anzeigetext.h"
 #include "web/antwort.h"
 #include "web/OtaAblauf.h"
 #include "display/DisplayManager.h"
@@ -76,6 +77,8 @@ void registerApiEndpoints(Webserver* webserver) {
     geschuetzt(webserver, "/api/v1/ntp/config", HTTP_POST, handleNtpConfigSet);
     geschuetzt(webserver, "/api/v1/display/rotation", HTTP_GET, handleDisplayRotationGet);
     geschuetzt(webserver, "/api/v1/display/rotation", HTTP_POST, handleDisplayRotationSet);
+    geschuetzt(webserver, "/api/v1/display/language", HTTP_GET, handleDisplayLanguageGet);
+    geschuetzt(webserver, "/api/v1/display/language", HTTP_POST, handleDisplayLanguageSet);
     geschuetzt(webserver, "/api/v1/reboot", HTTP_POST, handleReboot);
     geschuetzt(webserver, "/api/v1/ota/status", HTTP_GET, handleOtaStatus);
     geschuetzt(webserver, "/api/v1/ota/cancel", HTTP_POST, handleOtaCancel);
@@ -96,7 +99,7 @@ void registerApiEndpoints(Webserver* webserver) {
         // Auch antworten, wenn nichts passt: Im Erstinstallations-Modus (leeres
         // Dateisystem) ist dieser Handler der einzige -- ohne Antwort hinge jeder
         // 404-Aufruf bis zum Timeout des Clients.
-        webserver->raw().send(HTTP_CODE_NOT_FOUND, "text/plain", "nicht gefunden");
+        webserver->raw().send(HTTP_CODE_NOT_FOUND, "text/plain", "not found");
     });
 }
 
@@ -153,7 +156,7 @@ auto requireBearerToken(Webserver* webserver) -> bool {
         return true;
     }
 
-    sendeFehlerStatus(webserver, HTTP_CODE_UNAUTHORIZED, "Passwort fehlt oder ist falsch");
+    sendeFehlerStatus(webserver, HTTP_CODE_UNAUTHORIZED, "Password missing or wrong");
 
     Logger::warn(("Unauthorized request from " + webserver->raw().client().remoteIP().toString()).c_str(), "API");
 
@@ -164,7 +167,7 @@ auto requireBearerToken(Webserver* webserver) -> bool {
  * @brief Passwort pruefen (die Pruefung selbst macht geschuetzt())
  */
 void handleTokenCheck(Webserver* webserver) {
-    sendeStatus(webserver, HTTP_CODE_OK, "ok", "Passwort ist gueltig");
+    sendeStatus(webserver, HTTP_CODE_OK, "ok", "Password is valid");
 }
 
 /**
@@ -180,7 +183,7 @@ void handleTokenSave(Webserver* webserver) {
     // darf aber leer sein -- ein leeres Passwort hebt den Schutz auf, das Geraet ist
     // dann wieder frei bedienbar (wie im Werkszustand).
     if (!ddoc["token"].is<const char*>()) {
-        sendeFehlerStatus(webserver, HTTP_CODE_BAD_REQUEST, "Passwort-Feld fehlt");
+        sendeFehlerStatus(webserver, HTTP_CODE_BAD_REQUEST, "Password field is missing");
         return;
     }
 
@@ -189,12 +192,12 @@ void handleTokenSave(Webserver* webserver) {
 
     configManager.setApiToken(newToken);
     if (!configManager.save()) {
-        sendeFehlerStatus(webserver, HTTP_CODE_INTERNAL_ERROR, "Speichern fehlgeschlagen");
+        sendeFehlerStatus(webserver, HTTP_CODE_INTERNAL_ERROR, "Saving failed");
         return;
     }
 
     sendeStatus(webserver, HTTP_CODE_OK, "ok",
-                schutzAus ? "Passwortschutz aufgehoben" : "Passwort gespeichert");
+                schutzAus ? "Password protection turned off" : "Password saved");
     Logger::info(schutzAus ? "API password protection disabled" : "API password updated", "API");
 }
 
@@ -216,7 +219,7 @@ void handleOtaStatus(Webserver* webserver) {
  */
 void handleOtaCancel(Webserver* webserver) {
     OtaAblauf::abbruchAnfordern();
-    sendeStatus(webserver, HTTP_CODE_OK, "cancelling", "Abbruch angefordert");
+    sendeStatus(webserver, HTTP_CODE_OK, "cancelling", "Cancelling requested");
 }
 
 /**
@@ -226,7 +229,7 @@ void handleReboot(Webserver* webserver) {
     int constexpr rebootDelayMs = 1000;
 
     JsonDocument doc;
-    setzeErgebnis(doc, true, "Neustart in einer Sekunde");
+    setzeErgebnis(doc, true, "Restart in one second");
     doc["status"] = "rebooting";  // Zwischenstand, den die Seiten unterscheiden
     sendeJson(webserver, HTTP_CODE_OK, doc);
 
@@ -239,7 +242,7 @@ void handleReboot(Webserver* webserver) {
  */
 void handleNtpSync(Webserver* webserver) {
     if (ntpClient == nullptr) {
-        sendeFehlerStatus(webserver, HTTP_CODE_INTERNAL_ERROR, "Zeitdienst nicht gestartet");
+        sendeFehlerStatus(webserver, HTTP_CODE_INTERNAL_ERROR, "Time service not started");
         return;
     }
 
@@ -249,7 +252,7 @@ void handleNtpSync(Webserver* webserver) {
     ntpClient->syncAnstossen();
 
     JsonDocument doc;
-    setzeErgebnis(doc, true, "Abgleich angestossen");
+    setzeErgebnis(doc, true, "Synchronization started");
     doc["status"] = "gestartet";  // Zwischenstand: das Ergebnis steht in /ntp/status
     doc["lastStatus"] = ntpClient->lastStatus();
     doc["lastSyncTime"] = ntpClient->lastSyncTime();
@@ -261,7 +264,7 @@ void handleNtpSync(Webserver* webserver) {
  */
 void handleNtpStatus(Webserver* webserver) {
     if (ntpClient == nullptr) {
-        sendeFehlerStatus(webserver, HTTP_CODE_INTERNAL_ERROR, "Zeitdienst nicht gestartet");
+        sendeFehlerStatus(webserver, HTTP_CODE_INTERNAL_ERROR, "Time service not started");
         return;
     }
 
@@ -296,7 +299,7 @@ void handleNtpConfigSet(Webserver* webserver) {
 
     const char* server = ddoc["ntp_server"] | "";
     if (strlen(server) == 0) {
-        sendeFehlerStatus(webserver, HTTP_CODE_BAD_REQUEST, "Zeitserver fehlt");
+        sendeFehlerStatus(webserver, HTTP_CODE_BAD_REQUEST, "Time server is missing");
         return;
     }
 
@@ -306,7 +309,7 @@ void handleNtpConfigSet(Webserver* webserver) {
     const char* tz = ddoc["zeitzone"] | "";
     if (zeitzoneGenannt && tz[0] != 0 && !NTPClient::zeitzoneGueltig(tz)) {
         sendeFehlerStatus(webserver, HTTP_CODE_BAD_REQUEST,
-                          "Zeitzone ungueltig -- erwartet wird eine Regel wie CET-1CEST,M3.5.0,M10.5.0/3");
+                          "Time zone is not valid, expected is a rule like CET-1CEST,M3.5.0,M10.5.0/3");
         return;
     }
 
@@ -315,7 +318,7 @@ void handleNtpConfigSet(Webserver* webserver) {
         configManager.setZeitzone(tz);
     }
     if (!configManager.save()) {
-        sendeFehlerStatus(webserver, HTTP_CODE_INTERNAL_ERROR, "Speichern fehlgeschlagen");
+        sendeFehlerStatus(webserver, HTTP_CODE_INTERNAL_ERROR, "Saving failed");
         return;
     }
 
@@ -332,7 +335,7 @@ void handleNtpConfigSet(Webserver* webserver) {
     }
 
     JsonDocument doc;
-    setzeErgebnis(doc, true, "Zeiteinstellungen gespeichert");
+    setzeErgebnis(doc, true, "Time settings saved");
     doc["ntp_server"] = server;
     doc["zeitzone"] = NTPClient::zeitzone();
     sendeJson(webserver, HTTP_CODE_OK, doc);
@@ -357,7 +360,7 @@ void handleDisplayRotationSet(Webserver* webserver) {
     }
 
     if (!ddoc["rotation"].is<int>()) {
-        sendeFehlerStatus(webserver, HTTP_CODE_BAD_REQUEST, "Drehung fehlt oder ist keine Zahl");
+        sendeFehlerStatus(webserver, HTTP_CODE_BAD_REQUEST, "Rotation is missing or not a number");
         return;
     }
 
@@ -365,7 +368,7 @@ void handleDisplayRotationSet(Webserver* webserver) {
     const int rotationMin = 0;
     const int rotationMax = 7;
     if (rotation < rotationMin || rotation > rotationMax) {
-        sendeFehlerStatus(webserver, HTTP_CODE_BAD_REQUEST, "Drehung nur 0 bis 7");
+        sendeFehlerStatus(webserver, HTTP_CODE_BAD_REQUEST, "Rotation only 0 to 7");
         return;
     }
 
@@ -376,16 +379,45 @@ void handleDisplayRotationSet(Webserver* webserver) {
     DisplayManager::setRotation(newRotation);
 
     if (!configManager.save()) {
-        sendeFehlerStatus(webserver, HTTP_CODE_INTERNAL_ERROR, "Speichern fehlgeschlagen");
+        sendeFehlerStatus(webserver, HTTP_CODE_INTERNAL_ERROR, "Saving failed");
         return;
     }
 
     JsonDocument doc;
-    setzeErgebnis(doc, true, "Drehung uebernommen");
+    setzeErgebnis(doc, true, "Rotation applied");
     doc["rotation"] = newRotation;
     sendeJson(webserver, HTTP_CODE_OK, doc);
 
     Logger::info(("Display rotation updated to " + String(newRotation)).c_str(), "API");
+}
+
+/**
+ * @brief Sprache der Meldungen auf dem Display ("en" oder "de")
+ */
+void handleDisplayLanguageGet(Webserver* webserver) {
+    JsonDocument doc;
+    doc["language"] = configManager.getAnzeigeSprache();
+    sendeJson(webserver, HTTP_CODE_OK, doc);
+}
+
+void handleDisplayLanguageSet(Webserver* webserver) {
+    JsonDocument ddoc;
+    if (!leseJsonKoerper(webserver, ddoc)) {
+        return;
+    }
+    if (!configManager.setAnzeigeSprache(ddoc["language"] | "")) {
+        sendeFehlerStatus(webserver, HTTP_CODE_BAD_REQUEST, "Language only en or de");
+        return;
+    }
+    DisplayManager::neuZeichnen();
+    if (!configManager.save()) {
+        sendeFehlerStatus(webserver, HTTP_CODE_INTERNAL_ERROR, "Saving failed");
+        return;
+    }
+    JsonDocument doc;
+    setzeErgebnis(doc, true, "Language applied");
+    doc["language"] = configManager.getAnzeigeSprache();
+    sendeJson(webserver, HTTP_CODE_OK, doc);
 }
 
 /**
@@ -396,7 +428,8 @@ static void otaBrocken(Webserver* webserver, HTTPUpload& upload, int mode) {
         case UPLOAD_FILE_START: {
             Logger::info((String("OTA start: ") + upload.filename).c_str(), "API::OTA");
             DisplayManager::clearScreen();
-            DisplayManager::meldung("Update laeuft", mode == U_FS ? "Oberflaeche" : "Firmware", 0.0F);
+            DisplayManager::meldung(anzeigeText("Update running", "Update laeuft"),
+                                    mode == U_FS ? anzeigeText("Web interface", "Oberflaeche") : "Firmware", 0.0F);
             const String& md5 = webserver->raw().header("X-Abbild-MD5");
             OtaAblauf::start(mode, (size_t)upload.contentLength, md5.c_str());
             break;
@@ -405,7 +438,7 @@ static void otaBrocken(Webserver* webserver, HTTPUpload& upload, int mode) {
             const size_t vorher = OtaAblauf::geschrieben();
             if (!OtaAblauf::schreiben(upload.buf, upload.currentSize)) {
                 if (!OtaAblauf::laeuft()) {
-                    DisplayManager::meldung("Update abgelehnt", "", -1.0F);
+                    DisplayManager::meldung(anzeigeText("Update rejected", "Update abgelehnt"), "", -1.0F);
                 }
                 break;
             }
@@ -429,24 +462,25 @@ static void otaBrocken(Webserver* webserver, HTTPUpload& upload, int mode) {
                         // ausgerechnet den, der die Zugangsdaten mitfuehrt.
                         const bool slotsOk = SlotApi::konfigurationSichern();
                         const bool cfgOk = configManager.save();
-                        Logger::info(slotsOk ? "Werte ins neue Dateisystem uebernommen"
-                                             : "Werte NICHT uebernommen",
+                        Logger::info(slotsOk ? "Values written to the new file system"
+                                             : "Values NOT written",
                                      "API::OTA");
-                        Logger::info(cfgOk ? "Einstellungen ins neue Dateisystem uebernommen"
-                                           : "Einstellungen NICHT uebernommen",
+                        Logger::info(cfgOk ? "Settings written to the new file system"
+                                           : "Settings NOT written",
                                      "API::OTA");
                     } else {
-                        Logger::error("Neues Dateisystem laesst sich nicht mounten", "API::OTA");
+                        Logger::error("The new file system cannot be mounted", "API::OTA");
                     }
                 }
-                DisplayManager::meldung("Update fertig", "Neustart ...", 1.0F);
+                DisplayManager::meldung(anzeigeText("Update complete", "Update fertig"),
+                                        anzeigeText("Restarting ...", "Neustart ..."), 1.0F);
             } else {
-                DisplayManager::meldung("Update abgelehnt", "", -1.0F);
+                DisplayManager::meldung(anzeigeText("Update rejected", "Update abgelehnt"), "", -1.0F);
             }
             break;
         case UPLOAD_FILE_ABORTED:
-            OtaAblauf::abbrechen("Update abgebrochen");
-            DisplayManager::meldung("Update abgebrochen", "", -1.0F);
+            OtaAblauf::abbrechen("Update cancelled");
+            DisplayManager::meldung(anzeigeText("Update cancelled", "Update abgebrochen"), "", -1.0F);
             break;
         default:
             break;
@@ -540,7 +574,7 @@ void handleWifiConnect(Webserver* webserver) {
     const char* ssid = ddoc["ssid"] | "";
     const char* password = ddoc["password"] | "";
     if (strlen(ssid) == 0) {
-        sendeFehlerStatus(webserver, HTTP_CODE_BAD_REQUEST, "WLAN-Name fehlt");
+        sendeFehlerStatus(webserver, HTTP_CODE_BAD_REQUEST, "Wi-Fi name is missing");
         return;
     }
 
@@ -550,7 +584,7 @@ void handleWifiConnect(Webserver* webserver) {
     }
 
     JsonDocument resp;
-    setzeErgebnis(resp, connectOk, connectOk ? "Verbunden" : "Verbindung fehlgeschlagen");
+    setzeErgebnis(resp, connectOk, connectOk ? "Connected" : "Connection failed");
     resp["status"] = connectOk ? "connected" : "error";  // Wortlaut, den die WLAN-Seite prueft
     resp["ssid"] = ssid;
     if (connectOk) {
@@ -606,5 +640,5 @@ void handleLogsDownload(Webserver* webserver) {
  */
 void handleLogsClear(Webserver* webserver) {
     Logger::clearLogs();
-    sendeStatus(webserver, HTTP_CODE_OK, "ok", "Protokoll geleert");
+    sendeStatus(webserver, HTTP_CODE_OK, "ok", "Log cleared");
 }

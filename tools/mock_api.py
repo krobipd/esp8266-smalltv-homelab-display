@@ -35,6 +35,11 @@ UI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "firmwar
 # (Webserver::baueEtag). Ohne dieselbe Kennung koennte der Mock einen Cache-Fehler
 # verbergen, den das Geraet zeigt. Quelle ist firmware/VERSION; genau daraus macht das
 # Pre-Build-Skript das Makro PROJECT_VER der Firmware.
+def zeit_status():
+    """Wortlaut wie NTPClient::lastStatus() nach einem gelungenen Abgleich."""
+    return time.strftime("Synchronized: %Y-%m-%d %H:%M:%S", time.localtime(NTP_LETZTER_SYNC))
+
+
 def _fw_version():
     basis = os.path.dirname(os.path.abspath(__file__))
     try:
@@ -171,13 +176,10 @@ def erkenne_abbild(daten):
 def abbild_fehlertext(erkannt, erwartet):
     """Wortgleich mit abbildFehlertext() der Firmware."""
     if erwartet == ABBILD_FIRMWARE and erkannt == ABBILD_DATEISYSTEM:
-        return ("Das ist die Oberflaeche (Dateisystem), kein Firmware-Abbild. "
-                "Es wurde nichts geschrieben.")
+        return "This is the web interface (file system), not a firmware image. Nothing has been written."
     if erwartet == ABBILD_DATEISYSTEM and erkannt == ABBILD_FIRMWARE:
-        return ("Das ist ein Firmware-Abbild, nicht die Oberflaeche. "
-                "Es wurde nichts geschrieben.")
-    return ("Diese Datei ist weder ein Firmware- noch ein Dateisystem-Abbild. "
-            "Es wurde nichts geschrieben.")
+        return "This is a firmware image, not the web interface. Nothing has been written."
+    return "This file is neither a firmware nor a file system image. Nothing has been written."
 
 
 def etag_passt(kopfzeile, etag):
@@ -267,10 +269,11 @@ ZEITZONE_VORGABE = "CET-1CEST,M3.5.0,M10.5.0/3"
 ZEITZONE = ZEITZONE_VORGABE
 NTP_LETZTER_SYNC = int(START)
 ROTATION = 0
+ANZEIGE_SPRACHE = "en"  # Meldungen auf dem Display; ab Werk englisch wie die Firmware
 LOGS = [
-    "[boot] Mock-Geraet gestartet",
-    "[wifi] Verbunden mit MOCK-WLAN (127.0.0.1)",
-    "[ntp] Zeit synchronisiert",
+    "[boot] Mock device started",
+    "[wifi] Connected to MOCK-WLAN (127.0.0.1)",
+    "[ntp] Time synchronized",
 ]
 
 
@@ -395,14 +398,14 @@ def wert_aus(body, field):
     try:
         d = json.loads(body)
     except ValueError:
-        return None, "Antwort ist kein gueltiges JSON"
+        return None, "the answer is not valid JSON"
     if "." in field:
-        return None, "verschachtelte Felder nicht unterstuetzt"
+        return None, "nested fields are not supported"
     if not isinstance(d, dict) or field not in d:
-        return None, "Feld nicht gefunden"
+        return None, "field not found"
     v = d[field]
     if isinstance(v, (dict, list)):
-        return None, "Feld ist kein einzelner Wert"
+        return None, "the field is not a single value"
     if isinstance(v, bool):
         return "true" if v else "false", None
     return str(v), None
@@ -442,7 +445,7 @@ class Handler(BaseHTTPRequestHandler):
         kopf = self.headers.get("Authorization") or ""
         if kopf == f"Bearer {AKTIVER_TOKEN}":
             return False
-        self._json(401, ergebnis(False, "Passwort fehlt oder ist falsch"))
+        self._json(401, ergebnis(False, "Password missing or wrong"))
         return True
 
     # ---------- GET ----------
@@ -453,7 +456,7 @@ class Handler(BaseHTTPRequestHandler):
             return None
         if p == "/api/v1/token/check":
             # Wie handleTokenCheck(): die Passwortpruefung ist oben schon gelaufen.
-            return self._json(200, ergebnis(True, "Passwort ist gueltig"))
+            return self._json(200, ergebnis(True, "Password is valid"))
         if p == "/api/v1/slots":
             # Wie handleSlotsGet(): die Konfiguration samt Grenzen (B8).
             return self._json(200, dict(CONFIG, limits=LIMITS))
@@ -463,13 +466,12 @@ class Handler(BaseHTTPRequestHandler):
             belegt = [s for s in CONFIG["slots"] if s["url"]]
             seiten = {s["page"] for s in belegt if s["enabled"]}
             return self._json(200, ergebnis(
-                True, "Geraetezustand",
+                True, "Device state",
                 version=_fw_version(), freeHeap=18400, heapFrag=7,
                 uptimeSec=int(time.time() - START_ZEIT),
                 verbunden=True, rssi=-58, ssid="MOCK-WLAN", ip="127.0.0.1",
                 zeitOk=True,
-                zeitStatus=time.strftime("Synchronisiert: %Y-%m-%d %H:%M:%S",
-                                         time.localtime(NTP_LETZTER_SYNC)),
+                zeitStatus=zeit_status(),
                 zeitzone=ZEITZONE, rotation=ROTATION,
                 werte=len(belegt), maxWerte=MAX_SLOTS,
                 seiten=len(seiten), maxSeiten=MAX_PAGES,
@@ -485,7 +487,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/v1/dateien":
             # Wie handleDateien(): was liegt wirklich auf dem Dateisystem, und wie
             # verhaelt sich der belegte Platz zur Summe der Dateien.
-            return self._json(200, ergebnis(True, "Dateien", **_verzeichnis()))
+            return self._json(200, ergebnis(True, "Files", **_verzeichnis()))
         if p == "/api/v1/slots/status":
             # Antwortform wie handleSlotsStatus(): Werte plus Geraetezustand (E11).
             return self._json(200, {"slots": self._status(), "geraet": {
@@ -496,12 +498,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"connected": True, "ssid": "MOCK-WLAN",
                                     "ip": "127.0.0.1"})
         if p == "/api/v1/ntp/status":
-            return self._json(200, {"lastOk": True, "lastStatus": "Synced",
+            return self._json(200, {"lastOk": True, "lastStatus": zeit_status(),
                                     "lastSyncTime": NTP_LETZTER_SYNC})
         if p == "/api/v1/ntp/config":
             return self._json(200, {"ntp_server": NTP_SERVER, "zeitzone": ZEITZONE})
         if p == "/api/v1/display/rotation":
             return self._json(200, {"rotation": ROTATION})
+        if p == "/api/v1/display/language":
+            return self._json(200, {"language": ANZEIGE_SPRACHE})
         if p == "/api/v1/logs":
             return self._json(200, {"logs": LOGS, "count": len(LOGS)})
         if p == "/api/v1/logs/download":
@@ -589,7 +593,7 @@ class Handler(BaseHTTPRequestHandler):
         plain = rest.endswith("/plain")
         name = rest[:-len("/plain")] if plain else rest
         if not name:
-            return self._raw(404, b"kein Datenpunkt", "text/plain")
+            return self._raw(404, b"no such data point", "text/plain")
         v = mock_wert(name)
         if plain:
             return self._raw(200, str(v).encode(), "text/plain")
@@ -598,7 +602,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _fehlerfall(self, p):
         if p.endswith("/500"):
-            return self._raw(500, b"Interner Fehler", "text/plain")
+            return self._raw(500, b"Internal error", "text/plain")
         if p.endswith("/kaputt"):
             return self._raw(200, b'{"val":', "application/json")
         if p.endswith("/langsam"):
@@ -606,13 +610,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._raw(200, b"1", "text/plain")
         if p.endswith("/riesig"):
             return self._json(200, {"fuell": "x" * 20000, "val": 42})
-        return self._raw(404, b"unbekannter Fehlerfall", "text/plain")
+        return self._raw(404, b"unknown error case", "text/plain")
 
     def _ui(self, p):
         rel = "index.html" if p in ("/", "") else p.lstrip("/")
         pfad = os.path.normpath(os.path.join(UI_DIR, rel))
         if not pfad.startswith(os.path.normpath(UI_DIR)) or not os.path.isfile(pfad):
-            return self._raw(404, b"nicht gefunden", "text/plain")
+            return self._raw(404, b"not found", "text/plain")
         typ = {"html": "text/html", "js": "application/javascript",
                "css": "text/css"}.get(pfad.rsplit(".", 1)[-1], "text/plain")
         with open(pfad, "rb") as f:
@@ -648,27 +652,29 @@ class Handler(BaseHTTPRequestHandler):
             # Formate 1:1 aus handleWifiConnect() ({"status": "connected"/"error"}).
             ssid = (self._body().get("ssid") or "").strip()
             if not ssid:
-                return self._json(400, ergebnis(False, "WLAN-Name fehlt"))
-            return self._json(200, ergebnis(True, "Verbunden", status="connected",
+                return self._json(400, ergebnis(False, "Wi-Fi name is missing"))
+            return self._json(200, ergebnis(True, "Connected", status="connected",
                                             ssid=ssid, ip="127.0.0.1"))
         if p == "/api/v1/ntp/sync":
             global NTP_LETZTER_SYNC
             NTP_LETZTER_SYNC = int(time.time())
             # Wie handleNtpSync(): nur angestossen, das Ergebnis holt /ntp/status.
-            return self._json(200, ergebnis(True, "Abgleich angestossen", status="gestartet",
-                                            lastStatus="Synced", lastSyncTime=NTP_LETZTER_SYNC))
+            return self._json(200, ergebnis(True, "Synchronization started", status="gestartet",
+                                            lastStatus="Synchronizing", lastSyncTime=NTP_LETZTER_SYNC))
         if p == "/api/v1/ntp/config":
             return self._ntp_config()
         if p == "/api/v1/display/rotation":
             return self._rotation_setzen()
+        if p == "/api/v1/display/language":
+            return self._sprache_setzen()
         if p == "/api/v1/reboot":
-            LOGS.append("[api] Neustart angefordert (Mock: kein echter Neustart)")
-            return self._json(200, ergebnis(True, "Neustart", status="rebooting"))
+            LOGS.append("[api] Restart requested (mock: no real restart)")
+            return self._json(200, ergebnis(True, "Restart in one second", status="rebooting"))
         if p == "/api/v1/logs/clear":
             del LOGS[:]
-            return self._json(200, ergebnis(True, "Protokoll geleert"))
+            return self._json(200, ergebnis(True, "Log cleared"))
         if p == "/api/v1/ota/cancel":
-            return self._json(200, ergebnis(True, "Abbruch angefordert", status="cancelling"))
+            return self._json(200, ergebnis(True, "Cancelling requested", status="cancelling"))
         if p in ("/api/v1/ota/fw", "/api/v1/ota/fs"):
             # Upload einlesen und verwerfen -- der Mock flasht nichts, sagt das aber ehrlich.
             # Abbild-Art und Pruefsumme werden trotzdem geprueft, 1:1 wie otaHandleStart()
@@ -680,13 +686,13 @@ class Handler(BaseHTTPRequestHandler):
             erwartet = ABBILD_DATEISYSTEM if p.endswith("/fs") else ABBILD_FIRMWARE
             md5 = (self.headers.get("X-Abbild-MD5") or "").strip().lower()
             if len(md5) != 32 and erwartet == ABBILD_FIRMWARE:
-                text = "Pruefsumme fehlt -- Update-Seite neu laden oder curl mit X-Abbild-MD5"
-                LOGS.append("[ota] abgelehnt: " + text)
+                text = "Checksum missing, reload the update page or use curl with X-Abbild-MD5"
+                LOGS.append("[ota] rejected: " + text)
                 return self._json(200, ergebnis(False, text))
             erkannt = erkenne_abbild(daten[:16])
             if erkannt != erwartet:
                 text = abbild_fehlertext(erkannt, erwartet)
-                LOGS.append("[ota] abgelehnt: " + text)
+                LOGS.append("[ota] rejected: " + text)
                 # Antwortform wie handleOtaFinished(): HTTP 200 mit status "error".
                 return self._json(200, ergebnis(False, text))
             if len(md5) == 32:
@@ -694,41 +700,50 @@ class Handler(BaseHTTPRequestHandler):
                 if ist != md5:
                     # Wortlaut des Updaters (Updater.cpp, getErrorString).
                     text = "MD5 Failed: expected:%s, calculated:%s" % (md5, ist)
-                    LOGS.append("[ota] abgelehnt: " + text)
+                    LOGS.append("[ota] rejected: " + text)
                     return self._json(200, ergebnis(False, text))
-            LOGS.append("[ota] Upload angenommen (Mock: nichts geschrieben)")
-            return self._json(200, ergebnis(True, "Mock: nichts geflasht, Datei verworfen"))
-        return self._fehler(404, "unbekannter Endpunkt")
+            LOGS.append("[ota] Upload accepted (mock: nothing written)")
+            return self._json(200, ergebnis(True, "Mock: nothing flashed, file dropped"))
+        return self._fehler(404, "not found")
 
     def _ntp_config(self):
         global NTP_SERVER, NTP_LETZTER_SYNC, ZEITZONE
         d = self._body()
         server = str(d.get("ntp_server") or "")
         if not server:
-            return self._json(400, ergebnis(False, "Zeitserver fehlt"))
+            return self._json(400, ergebnis(False, "Time server is missing"))
         # Zeitzone wie die Firmware: freiwillig, leer heisst Vorgabe, sonst geprueft.
         genannt = isinstance(d.get("zeitzone"), str)
         tz = str(d.get("zeitzone") or "")
         if genannt and tz and not zeitzone_gueltig(tz):
             return self._json(400, ergebnis(
-                False, "Zeitzone ungueltig -- erwartet wird eine Regel wie "
+                False, "Time zone is not valid, expected is a rule like "
                        "CET-1CEST,M3.5.0,M10.5.0/3"))
         NTP_SERVER = server
         if genannt:
             ZEITZONE = tz or ZEITZONE_VORGABE
         NTP_LETZTER_SYNC = int(time.time())  # wie die Firmware: Speichern loest einen Sync aus
-        return self._json(200, ergebnis(True, "Gespeichert", ntp_server=server, zeitzone=ZEITZONE))
+        return self._json(200, ergebnis(True, "Time settings saved", ntp_server=server, zeitzone=ZEITZONE))
 
     def _rotation_setzen(self):
         global ROTATION
         d = self._body()
         if not isinstance(d.get("rotation"), int):
-            return self._json(400, ergebnis(False, "Drehung fehlt oder ist keine Zahl"))
+            return self._json(400, ergebnis(False, "Rotation is missing or not a number"))
         r = d["rotation"]
         if not 0 <= r <= 7:
-            return self._json(400, ergebnis(False, "Drehung nur 0 bis 7"))
+            return self._json(400, ergebnis(False, "Rotation only 0 to 7"))
         ROTATION = r
-        return self._json(200, ergebnis(True, "Drehung uebernommen", rotation=r))
+        return self._json(200, ergebnis(True, "Rotation applied", rotation=r))
+
+    def _sprache_setzen(self):
+        """Wie handleDisplayLanguageSet(): Sprache der Meldungen auf dem Display."""
+        global ANZEIGE_SPRACHE
+        sprache = self._body().get("language")
+        if sprache not in ("en", "de"):
+            return self._json(400, ergebnis(False, "Language only en or de"))
+        ANZEIGE_SPRACHE = sprache
+        return self._json(200, ergebnis(True, "Language applied", language=sprache))
 
     def _token_speichern(self):
         """Bildet handleTokenSave() nach: setzt oder loescht das Passwort zur Laufzeit.
@@ -736,16 +751,16 @@ class Handler(BaseHTTPRequestHandler):
         global AKTIVER_TOKEN
         d = self._body()
         if not isinstance(d.get("token"), str):
-            return self._json(400, ergebnis(False, "Passwort-Feld fehlt"))
+            return self._json(400, ergebnis(False, "Password field is missing"))
         AKTIVER_TOKEN = d["token"]
         if AKTIVER_TOKEN == "":
-            return self._json(200, ergebnis(True, "Passwortschutz aufgehoben"))
-        return self._json(200, ergebnis(True, "Passwort gespeichert"))
+            return self._json(200, ergebnis(True, "Password protection turned off"))
+        return self._json(200, ergebnis(True, "Password saved"))
 
     def _test(self):
         url = (self._body().get("url") or "").strip()
         if not url.startswith("http://"):
-            return self._fehler(400, "URL ungueltig (nur http://)")
+            return self._fehler(400, "Address is not valid (only http://)")
         code, body, err = hole(url)
         if err:
             return self._json(200, {"ok": False, "httpStatus": code, "error": err,
@@ -763,7 +778,7 @@ class Handler(BaseHTTPRequestHandler):
         """Wie handleSlotsRestore(): ganze Konfiguration in EINEM Zug, ein Schreibvorgang."""
         d = self._body()
         if not isinstance(d.get("slots"), list):
-            return self._fehler(400, "Sicherung ohne Werte-Liste")
+            return self._fehler(400, "The backup has no list of values")
         # Wie configFromDoc in der Firmware: uebernehmen und klemmen, nicht ablehnen --
         # eine Sicherung kommt aus dem Geraet selbst und wurde beim Schreiben geprueft.
         neu = leere_konfiguration()
@@ -790,7 +805,7 @@ class Handler(BaseHTTPRequestHandler):
         ABRUF_CACHE.clear()
         FEHLZAEHLER.clear()
         LETZTER_WERT.clear()
-        return self._json(200, ergebnis(True, "Sicherung uebernommen", werte=anzahl))
+        return self._json(200, ergebnis(True, "Backup restored", werte=anzahl))
 
     def _einstellungen(self):
         """Bildet settingsFromDoc der Firmware nach -- inklusive der Ablehnung.
@@ -802,13 +817,13 @@ class Handler(BaseHTTPRequestHandler):
         d = self._body()
         r = int(d.get("rotateSec", CONFIG["rotateSec"]))
         if r != 0 and not LIMITS["rotateMin"] <= r <= LIMITS["rotateMax"]:
-            return self._fehler(400, "Wechselintervall nur 0 (aus) oder %d bis %d Sekunden"
+            return self._fehler(400, "Page change only 0 (off) or %d to %d seconds"
                                 % (LIMITS["rotateMin"], LIMITS["rotateMax"]))
 
         neu = list(CONFIG["layout"])
         for i, l in enumerate(d.get("layout", [])[:MAX_PAGES]):
             if int(l) not in (0, 1, 2):
-                return self._fehler(400, "Unbekanntes Seitenlayout")
+                return self._fehler(400, "Unknown page layout")
             neu[i] = int(l)
 
         # Gegen ALLE eingerichteten Werte pruefen -- auch gegen abgeschaltete: Sie halten
@@ -816,34 +831,34 @@ class Handler(BaseHTTPRequestHandler):
         for s in CONFIG["slots"]:
             if s["url"] and s["pos"] > PLATZGRENZE[neu[s["page"] - 1]]:
                 return self._fehler(
-                    400, "Ein Wert liegt auf einem Platz, den das neue Layout nicht hat")
+                    400, "A value uses a place that the new layout does not have")
 
         neueTeilung = list(CONFIG["teilung"])
         for i, teil in enumerate(d.get("teilung", [])[:MAX_PAGES]):
             teil = int(teil)
             if teil != 0 and not 20 <= teil <= 80:
-                return self._fehler(400, "Aufteilung nur 0 (automatisch) oder 20 bis 80 Prozent")
+                return self._fehler(400, "Split only 0 (automatic) or 20 to 80 percent")
             neueTeilung[i] = teil
 
         warn = int(d.get("colorWarn", CONFIG["colorWarn"]))
         alarm = int(d.get("colorAlarm", CONFIG["colorAlarm"]))
         if not (0 <= warn <= 0xFFFF and 0 <= alarm <= 0xFFFF):
-            return self._fehler(400, "Farbwert ausserhalb des Bereichs")
+            return self._fehler(400, "Color value out of range")
 
         von = int(d.get("nachtVon", CONFIG["nachtVon"]))
         bis = int(d.get("nachtBis", CONFIG["nachtBis"]))
         if not (0 <= von <= 23 and 0 <= bis <= 23):
-            return self._fehler(400, "Nachtmodus: Stunden nur 0 bis 23")
+            return self._fehler(400, "Night mode: hours only 0 to 23")
         modus = int(d.get("hellModus", CONFIG["hellModus"]))
         if modus not in (0, 1):
-            return self._fehler(400, "Unbekannter Helligkeits-Modus")
+            return self._fehler(400, "Unknown brightness mode")
         hurl = str(d.get("hellUrl", CONFIG["hellUrl"]))
         if modus == 1 and not hurl.startswith("http://"):
-            return self._fehler(400, "Schalter braucht eine gueltige Adresse (nur http://)")
+            return self._fehler(400, "The switch needs a valid address (only http://)")
         hsec = int(d.get("hellSec", CONFIG["hellSec"]))
         # Immer pruefen, nicht nur bei aktivem Schalter -- so macht es die Firmware auch.
         if not LIMITS["hellSecMin"] <= hsec <= LIMITS["hellSecMax"]:
-            return self._fehler(400, "Schalter-Intervall nur %d bis %d Sekunden"
+            return self._fehler(400, "Interval of the switch only %d to %d seconds"
                                 % (LIMITS["hellSecMin"], LIMITS["hellSecMax"]))
 
         # ---- Ab hier wird uebernommen; ab hier kann nichts mehr scheitern. ----
@@ -866,13 +881,13 @@ class Handler(BaseHTTPRequestHandler):
         CONFIG["nachtBis"] = bis
         CONFIG["nachtHelligkeit"] = max(
             0, min(100, int(d.get("nachtHelligkeit", CONFIG["nachtHelligkeit"]))))
-        return self._json(200, ergebnis(True, "Gespeichert"))
+        return self._json(200, ergebnis(True, "Settings saved"))
 
     def _slot_speichern(self):
         d = self._body()
         i = d.get("index")
         if not isinstance(i, int) or not 0 <= i < MAX_SLOTS:
-            return self._fehler(400, "Slot-Nummer ausserhalb des Bereichs")
+            return self._fehler(400, "Slot number out of range")
         # Wie das Geraet (config_codec.h, gleiche Reihenfolge, gleiche Meldungen):
         # Laengen in BYTES (UTF-8, Umlaute zaehlen doppelt); Beschriftung und Einheit nur
         # aus Zeichen, die das Display zeichnen kann (N6). Der Feldname wird nie gezeichnet
@@ -883,66 +898,64 @@ class Handler(BaseHTTPRequestHandler):
         feld = str(d.get("field", ""))
         einheit = str(d.get("unit", ""))
         if len(url.encode("utf-8")) > LIMITS["url"]:
-            return self._fehler(400, "URL ist zu lang (max %d Zeichen)" % LIMITS["url"])
+            return self._fehler(400, "URL is too long (max %d characters)" % LIMITS["url"])
         if len(label.encode("utf-8")) > LIMITS["label"]:
-            return self._fehler(400, "Beschriftung ist zu lang (max %d Zeichen, Umlaute zaehlen doppelt)"
+            return self._fehler(400, "Label is too long (max %d characters, umlauts count twice)"
                                 % LIMITS["label"])
         if len(feld.encode("utf-8")) > LIMITS["field"]:
-            return self._fehler(400, "Feldname ist zu lang (max %d Zeichen)" % LIMITS["field"])
+            return self._fehler(400, "Field name is too long (max %d characters)" % LIMITS["field"])
         if len(einheit.encode("utf-8")) > LIMITS["unit"]:
-            return self._fehler(400, "Einheit ist zu lang (max %d Zeichen, Umlaute zaehlen doppelt)"
+            return self._fehler(400, "Unit is too long (max %d characters, umlauts count twice)"
                                 % LIMITS["unit"])
         if not url.startswith("http://"):
-            return self._fehler(400, "URL ungueltig (nur http://, max 127 Zeichen)")
+            return self._fehler(400, "URL is not valid (only http://, max 127 characters)")
         if label and not DISPLAY_ZEICHEN.match(label):
-            return self._fehler(400, "Beschriftung ungueltig (zu lang oder Zeichen, das das Display nicht kennt)")
+            return self._fehler(400, "Label is not valid (too long or a character the display does not know)")
         if feld and not OHNE_STEUERZEICHEN.match(feld):
-            return self._fehler(400, "Feldname ungueltig")
+            return self._fehler(400, "Field name is not valid")
         if einheit and not DISPLAY_ZEICHEN.match(einheit):
-            return self._fehler(400, "Einheit ungueltig (zu lang oder Zeichen, das das Display nicht kennt)")
+            return self._fehler(400, "Unit is not valid (too long or a character the display does not know)")
         r = int(d.get("refreshSec") or 0)
         if not LIMITS["refreshMin"] <= r <= LIMITS["refreshMax"]:
-            return self._fehler(400, "Intervall nur %d bis %d Sekunden"
+            return self._fehler(400, "Interval only %d to %d seconds"
                                 % (LIMITS["refreshMin"], LIMITS["refreshMax"]))
         # Was die Firmware ebenfalls prueft, der Mock aber nicht nachbildete:
         # Nachkommastellen, Farbwert und ein negativer Rasterplatz.
         nk = int(d.get("decimals") or 0)
         if not 0 <= nk <= LIMITS["decimalsMax"]:
-            return self._fehler(400, "Nachkommastellen nur 0 bis %d" % LIMITS["decimalsMax"])
+            return self._fehler(400, "Decimal places only 0 to %d" % LIMITS["decimalsMax"])
         farbe = int(d.get("color", 0xFFFF))
         if not 0 <= farbe <= 0xFFFF:
-            return self._fehler(400, "Farbwert ausserhalb des Bereichs")
+            return self._fehler(400, "Color value out of range")
         seite = int(d.get("page") or 0)
         if not 1 <= seite <= MAX_PAGES:
-            return self._fehler(400, "Seite ausserhalb des Bereichs")
+            return self._fehler(400, "Page out of range")
         grenze = PLATZGRENZE[CONFIG["layout"][seite - 1]]
         platz = int(d.get("pos") or 0)
         if platz < 0 or platz > grenze:
-            return self._fehler(400, "Rasterplatz gibt es in diesem Seitenlayout nicht")
+            return self._fehler(400, "This place does not exist in this page layout")
         anzeige = int(d.get("anzeige") or 0)
         if anzeige not in (0, 1, 2):
-            return self._fehler(400, "Darstellungsart unbekannt")
+            return self._fehler(400, "Unknown kind of display")
         # Die drei Schriftstufen wie in der Firmware: je 1 bis 10, voneinander unabhaengig.
         # FEHLT ein Feld, gilt der Standardwert -- genau wie leseBereich() in der Firmware.
         # Der Mock lehnte fehlende Felder frueher ab und war damit STRENGER als das Geraet:
         # eine Sicherung aus einer aelteren Fassung liess sich gegen ihn nicht einspielen,
         # gegen das Geraet schon.
-        for feld, meldung, standard in (("wertSize", "Werts", STD_WERT_SIZE),
-                                        ("labelSize", "Beschriftung", STD_LABEL_SIZE),
-                                        ("unitSize", "Einheit", STD_UNIT_SIZE)):
+        for feld, meldung, standard in (("wertSize", "value", STD_WERT_SIZE),
+                                        ("labelSize", "label", STD_LABEL_SIZE),
+                                        ("unitSize", "unit", STD_UNIT_SIZE)):
             roh = d.get(feld)
             stufe = standard if roh in (None, "") else int(roh)
             if not LIMITS["textStufeMin"] <= stufe <= LIMITS["textStufeMax"]:
-                return self._fehler(
-                    400, "Schriftstufe der %s ausserhalb des Bereichs" % meldung
-                    if feld != "wertSize" else "Schriftstufe des Werts ausserhalb des Bereichs")
+                return self._fehler(400, "Font size of the %s out of range" % meldung)
             d[feld] = stufe
         if anzeige != 0 and not (float(d.get("barMax", 100)) > float(d.get("barMin", 0))):
-            return self._fehler(400, "Balken-Ende muss groesser als der Anfang sein")
+            return self._fehler(400, "The end of the bar has to be larger than the start")
         for j, andere in enumerate(CONFIG["slots"]):
             # Wie die Firmware: ein eingerichteter Slot haelt seinen Platz auch abgeschaltet.
             if j != i and andere["url"] and andere["page"] == seite and andere["pos"] == platz:
-                return self._fehler(400, "Rasterplatz ist bereits belegt")
+                return self._fehler(400, "This place is already in use")
 
         slot = leerer_slot()
         slot.update({k: v for k, v in d.items() if k in slot})
@@ -952,7 +965,7 @@ class Handler(BaseHTTPRequestHandler):
         # Ein abgeschalteter Wert behaelt seine Einstellungen -- nur angezeigt wird er nicht.
         CONFIG["slots"][i] = slot
         FEHLZAEHLER.pop(i, None)
-        return self._json(200, ergebnis(True, "Gespeichert"))
+        return self._json(200, ergebnis(True, "Value saved"))
 
     def do_DELETE(self):
         p = self.path.split("?")[0]
@@ -963,14 +976,14 @@ class Handler(BaseHTTPRequestHandler):
             # Wie UriBraces in der Firmware: EIN Pfadstueck, und der Handler liest daraus
             # eine Zahl. "/slots/1/2" oder "/slots/007" trifft dort keine Route.
             if not rest.isdigit() or not 1 <= len(rest) <= 2:
-                return self._fehler(400, "Slot-Nummer ungueltig")
+                return self._fehler(400, "Slot number is not valid")
             i = int(rest)
             if not 0 <= i < MAX_SLOTS:
-                return self._fehler(400, "Slot-Nummer ausserhalb des Bereichs")
+                return self._fehler(400, "Slot number out of range")
             CONFIG["slots"][i] = leerer_slot()
             FEHLZAEHLER.pop(i, None)
-            return self._json(200, ergebnis(True, "Gespeichert"))
-        return self._fehler(404, "unbekannter Endpunkt")
+            return self._json(200, ergebnis(True, "Value deleted"))
+        return self._fehler(404, "not found")
 
     def log_message(self, *args):
         pass
