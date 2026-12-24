@@ -68,7 +68,7 @@ int main() {
     PRUEFE(SlotStore::load(cfg, err, sizeof(err), &ausSicherung));
     PRUEFE(ausSicherung);
     PRUEFE(strcmp(cfg.slots[0].url, ZWEIT) == 0);
-    PRUEFE(Logger::enthaelt("Hauptdatei fehlt"));
+    PRUEFE(Logger::enthaelt("Main file missing"));
 
     // --- Hauptdatei KAPUTT, Zweitschrift gut: Rueckfall UND die kaputte wird bewahrt ---
     // Ohne diesen Zweig entstand ein Datenverlust: Standardwerte, der Nutzer speichert,
@@ -80,7 +80,7 @@ int main() {
     PRUEFE(SlotStore::load(cfg, err, sizeof(err), &ausSicherung));
     PRUEFE(ausSicherung);
     PRUEFE(strcmp(cfg.slots[0].url, ZWEIT) == 0);
-    PRUEFE(Logger::enthaelt("Hauptdatei beschaedigt"));
+    PRUEFE(Logger::enthaelt("Main file damaged"));
     // Die kaputte Datei ist umbenannt, nicht geloescht -- sie bleibt ansehbar.
     PRUEFE(!LittleFS.exists("/slots.json"));
     PRUEFE(LittleFS.inhalt("/slots.json.defekt") == "{kaputt");

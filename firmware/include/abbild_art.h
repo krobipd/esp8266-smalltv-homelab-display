@@ -38,13 +38,13 @@ inline AbbildArt erkenneAbbild(const uint8_t* daten, size_t laenge) {
 // geschrieben wurde -- sonst muss der Nutzer raten, ob das Geraet noch heil ist.
 inline const char* abbildFehlertext(AbbildArt erkannt, AbbildArt erwartet) {
     if (erwartet == ABBILD_FIRMWARE && erkannt == ABBILD_DATEISYSTEM) {
-        return "Das ist die Oberflaeche (Dateisystem), kein Firmware-Abbild. "
-               "Es wurde nichts geschrieben.";
+        return "This is the web interface (file system), not a firmware image. "
+               "Nothing has been written.";
     }
     if (erwartet == ABBILD_DATEISYSTEM && erkannt == ABBILD_FIRMWARE) {
-        return "Das ist ein Firmware-Abbild, nicht die Oberflaeche. "
-               "Es wurde nichts geschrieben.";
+        return "This is a firmware image, not the web interface. "
+               "Nothing has been written.";
     }
-    return "Diese Datei ist weder ein Firmware- noch ein Dateisystem-Abbild. "
-           "Es wurde nichts geschrieben.";
+    return "This file is neither a firmware nor a file system image. "
+           "Nothing has been written.";
 }

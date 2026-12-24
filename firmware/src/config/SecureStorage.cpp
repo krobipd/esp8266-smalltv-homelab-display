@@ -95,7 +95,7 @@ auto SecureStorage::begin() -> bool {
             }
         } else {
             _unlesbar = true;
-            Logger::error("NVS unlesbar -- Sektor wird NICHT ueberschrieben", "SecureStorage");
+            Logger::error("NVS not readable, the sector is NOT overwritten", "SecureStorage");
         }
     }
 
@@ -278,7 +278,7 @@ auto SecureStorage::put(const char* key, const char* value) -> bool {
     if (_unlesbar) {
         // Der Sektor wurde bewusst nicht ueberschrieben (siehe begin()). Jetzt tut es
         // der Nutzer selbst -- das ist in Ordnung, soll aber im Protokoll stehen.
-        Logger::warn("NVS war unlesbar und wird jetzt durch neue Daten ersetzt", "SecureStorage");
+        Logger::warn("NVS was not readable and is now replaced by new data", "SecureStorage");
         _unlesbar = false;
     }
 

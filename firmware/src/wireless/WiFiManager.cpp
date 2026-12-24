@@ -22,6 +22,7 @@
 
 #include "wireless/WiFiManager.h"
 #include "display/DisplayManager.h"
+#include "display/anzeigetext.h"
 #include "smalltv_util.h"  // elapsed(): wrap-sichere Zeitvergleiche
 
 static constexpr int LOADING_DELAY_MS = 1000;
@@ -122,7 +123,7 @@ auto WiFiManager::connectToNetwork(const char* ssid, const char* pass, uint32_t 
     int step = 0;
 
     DisplayManager::clearScreen();
-    DisplayManager::meldung("Verbinde mit WLAN", ssid, static_cast<float>(step) / static_cast<float>(total_steps));
+    DisplayManager::meldung(anzeigeText("Connecting Wi-Fi", "Verbinde mit WLAN"), ssid, static_cast<float>(step) / static_cast<float>(total_steps));
 
     // Im AP-Modus laeuft der Versuch NEBEN dem AP (AP_STA): Wer gerade ueber das
     // Einrichtungsnetz verbunden ist, soll die Antwort noch bekommen.
@@ -150,12 +151,12 @@ auto WiFiManager::connectToNetwork(const char* ssid, const char* pass, uint32_t 
         _apMode = false;
 
         Logger::info(String("Connected: " + WiFi.localIP().toString()).c_str(), "WiFiManager");
-        DisplayManager::meldung("Verbunden", WiFi.localIP().toString().c_str(), 1.0F);
+        DisplayManager::meldung(anzeigeText("Connected", "Verbunden"), WiFi.localIP().toString().c_str(), 1.0F);
 
         return true;
     }
 
-    DisplayManager::meldung("Keine Verbindung", ssid, 1.0F);
+    DisplayManager::meldung(anzeigeText("No connection", "Keine Verbindung"), ssid, 1.0F);
     Logger::warn("Failed to connect to WiFi", "WiFiManager");
 
     if (!_apMode && !_staSsid.empty()) {
@@ -206,7 +207,7 @@ auto WiFiManager::loop() -> void {
     if (_apNachlaufSeitMs != 0 && elapsed(millis(), _apNachlaufSeitMs, AP_NACHLAUF_MS)) {
         _apNachlaufSeitMs = 0;
         WiFi.mode(WIFI_STA);
-        Logger::info("Einrichtung abgeschlossen, AP aus", "WiFiManager");
+        Logger::info("Setup complete, access point off", "WiFiManager");
         return;
     }
     if (!_apMode || _staSsid.empty()) {
@@ -228,7 +229,7 @@ auto WiFiManager::loop() -> void {
         // nichts anderes mehr drin, am allerwenigsten der Grund fuer den AP-Modus.
         if (!_rueckwegGemeldet) {
             _rueckwegGemeldet = true;
-            Logger::info("AP-Modus: versuche das Heimnetz (weitere Versuche jede Minute)",
+            Logger::info("Access point mode: trying the home network (again every minute)",
                          "WiFiManager");
         }
         return;
@@ -238,7 +239,7 @@ auto WiFiManager::loop() -> void {
         _apMode = false;
         _rueckwegLaeuft = false;
         _rueckwegGemeldet = false;  // ein naechster AP-Modus soll sich wieder melden
-        Logger::info(String("Heimnetz wieder da: " + WiFi.localIP().toString()).c_str(), "WiFiManager");
+        Logger::info(String("Home network is back: " + WiFi.localIP().toString()).c_str(), "WiFiManager");
         return;
     }
     if (elapsed(millis(), _rueckwegSeitMs, RUECKWEG_VERSUCH_MS)) {

@@ -77,7 +77,9 @@ function zeigeAnmeldeHinweis() {
 // Kopf leer aus, nachdem ein 304 seinen Speicherstand verdorben hatte.
 function includeHTML(id, url, callback) {
   const einsetzen = (data) => {
-    document.getElementById(id).innerHTML = data;
+    const ziel = document.getElementById(id);
+    ziel.innerHTML = data;
+    uebersetze(ziel);
     if (typeof callback === "function") callback();
   };
   fetch(url)
@@ -120,6 +122,8 @@ document.addEventListener("DOMContentLoaded", () => {
           : "Placeholder Title";
       setHeaderTitle(pageTitle);
       markiereAktiveSeite();
+      const knopf = document.getElementById("sprach-knopf");
+      if (knopf) knopf.textContent = SPRACHE === "de" ? "EN" : "DE";
       if (anmeldungNoetig) zeigeAnmeldeHinweis();
     });
   }

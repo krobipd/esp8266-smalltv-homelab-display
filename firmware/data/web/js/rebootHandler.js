@@ -4,16 +4,16 @@ function rebootHandler() {
     message: "",
     async reboot() {
       this.loading = true;
-      this.message = "Neustart läuft…";
+      this.message = T("Restarting…");
       try {
         const res = await apiFetch("/api/v1/reboot", { method: "POST" });
         if (res.ok) {
-          this.message = "Gerät startet neu…";
+          this.message = T("The device restarts…");
         } else {
-          this.message = "Neustart fehlgeschlagen";
+          this.message = T("Restart failed");
         }
       } catch (e) {
-        this.message = "Fehler: " + e;
+        this.message = T("Error:") + " " + e;
       }
       setTimeout(() => {
         this.loading = false;

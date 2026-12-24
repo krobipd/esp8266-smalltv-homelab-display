@@ -1,12 +1,13 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Werte</title>
+    <title>Values</title>
     <link rel="stylesheet" href="./css/style.css" />
     <script src="./js/alpinejs.min.js" defer></script>
+    <script src="./js/texte.js"></script>
     <script src="./js/utils.js"></script>
     <script src="./js/themeSwitcher.js"></script>
     <script src="./js/slotsHandler.js"></script>
@@ -17,7 +18,7 @@
       <header id="header-placeholder"></header>
 
       <section class="panel">
-        <p class="muted small" x-show="laden">Lade …</p>
+        <p class="muted small" x-show="laden">Loading …</p>
         <p class="err small" x-show="fehler" x-text="fehler"></p>
         <p class="ok small" x-show="meldung" x-text="meldung"></p>
 
@@ -27,83 +28,83 @@
             <template x-for="s in belegteSlots()" :key="s.index">
               <div :class="kachelKlasse(s.index)">
                 <div class="row" style="justify-content: space-between; gap: 6px">
-                  <span class="small muted" x-text="s.label || '(ohne Beschriftung)'"></span>
-                  <span class="badge small" x-show="!s.enabled">aus</span>
-                  <span class="badge small" x-show="s.enabled && statusVon(s.index)?.stale">veraltet</span>
+                  <span class="small muted" x-text="s.label || T('(no label)')"></span>
+                  <span class="badge small" x-show="!s.enabled">off</span>
+                  <span class="badge small" x-show="s.enabled && statusVon(s.index)?.stale">outdated</span>
                 </div>
                 <div style="font-size: 34px; font-weight: 700; margin: 6px 0">
                   <span x-text="anzeigeWert(s.index)"></span>
                   <span class="small muted" x-text="s.unit"></span>
                 </div>
                 <div class="small muted">
-                  Seite <span x-text="s.page"></span>, Platz <span x-text="s.pos"></span>
-                  · alle <span x-text="s.refreshSec"></span> s
+                  Page <span x-text="s.page"></span>, place <span x-text="s.pos"></span>
+                  · every <span x-text="s.refreshSec"></span> s
                   <span x-show="alterText(s.index)" x-text="'· ' + alterText(s.index)"></span>
                 </div>
                 <div class="small err" x-show="statusVon(s.index) && !statusVon(s.index).ok"
-                     x-text="statusVon(s.index)?.error"></div>
+                     x-text="T(statusVon(s.index)?.error)"></div>
                 <div>
-                  <button class="btn" @click="slotAendern(s.index)">Ändern</button>
+                  <button class="btn" @click="slotAendern(s.index)">Edit</button>
                   <button class="btn" @click="umschalten(s.index)"
-                          x-text="s.enabled ? 'Ausschalten' : 'Einschalten'"></button>
-                  <button class="btn danger" @click="loeschen(s.index)">Löschen</button>
+                          x-text="s.enabled ? T('Turn off') : T('Turn on')"></button>
+                  <button class="btn danger" @click="loeschen(s.index)">Delete</button>
                 </div>
               </div>
             </template>
           </div>
 
           <p class="muted small" x-show="belegteSlots().length === 0">
-            Noch kein Wert eingerichtet. Mit „Neuer Wert“ eine Adresse hinterlegen.
+            No value set up yet. Use “New value” to enter an address.
           </p>
 
-          <button class="btn" @click="neuerSlot()">+ Neuer Wert</button>
-          <button class="btn" @click="einstellungenOeffnen()">Seiten &amp; Wechsel</button>
+          <button class="btn" @click="neuerSlot()">+ New value</button>
+          <button class="btn" @click="einstellungenOeffnen()">Pages &amp; change</button>
 
         </div>
 
         <!-- ---------- Seiteneinstellungen ---------- -->
         <div x-show="zeigtEinstellungen">
-          <h2>Seiten und Wechsel</h2>
+          <h2>Pages and change</h2>
           <p class="muted small">
-            Auf das kleine Display passen höchstens vier Werte gleichzeitig. Sind es mehr,
-            blättert das Gerät selbstständig durch die Seiten, damit alles einmal drankommt.
+            The small display has room for four values at a time. If there are more, the device turns
+            the pages by itself so that every value gets its turn.
           </p>
 
           <div class="row">
             <div class="col">
-              <label for="rot">Wechsel alle … Sekunden (0 = kein Wechsel)</label>
+              <label for="rot">Change every … seconds (0 = no change)</label>
               <input id="rot" type="number" min="0" max="3600" x-model.number="eRotate" />
               <p class="small muted" x-show="umlaufSek() > 0">
-                Bei <span x-text="genutzteSeiten()"></span> belegten Seiten dauert es
-                <strong x-text="umlaufSek()"></strong> Sekunden, bis ein Wert wieder zu sehen ist.
+                With <span x-text="genutzteSeiten()"></span> pages in use it takes
+                <strong x-text="umlaufSek()"></strong> seconds until a value is shown again.
               </p>
               <p class="small muted" x-show="umlaufSek() === 0">
-                Alles liegt auf einer Seite — es wird nicht gewechselt.
+                Everything is on one page, so there is no change.
               </p>
               <p class="small muted">
-                Plätze insgesamt: <strong x-text="plaetzeGesamt()"></strong> von höchstens 12 Werten.
+                Places in total: <strong x-text="plaetzeGesamt()"></strong> of at most 12 values.
               </p>
             </div>
 
             <div class="col">
-              <label>Aufteilung je Seite</label>
+              <label>Layout per page</label>
               <template x-for="(l, i) in eLayout" :key="i">
                 <div style="margin-bottom: 6px">
-                  <span class="small muted">Seite <span x-text="i + 1"></span></span>
+                  <span class="small muted">Page <span x-text="i + 1"></span></span>
                   <select x-model.number="eLayout[i]">
-                    <option value="0">1 großer Wert</option>
-                    <option value="1">2 Werte übereinander</option>
-                    <option value="2">4 Werte</option>
+                    <option value="0">1 large value</option>
+                    <option value="1">2 values on top of each other</option>
+                    <option value="2">4 values</option>
                   </select>
                   <!-- Nur bei zwei Werten übereinander gibt es zwei Hälften zu teilen. -->
                   <template x-if="Number(eLayout[i]) === 1">
                     <select x-model.number="eTeilung[i]" style="margin-top: 4px">
-                      <option value="0">Höhe automatisch (nach Schriftgröße)</option>
-                      <option value="30">oben 30 % · unten 70 %</option>
-                      <option value="40">oben 40 % · unten 60 %</option>
-                      <option value="50">beide gleich hoch</option>
-                      <option value="60">oben 60 % · unten 40 %</option>
-                      <option value="70">oben 70 % · unten 30 %</option>
+                      <option value="0">Height automatic (by font size)</option>
+                      <option value="30">top 30 % · bottom 70 %</option>
+                      <option value="40">top 40 % · bottom 60 %</option>
+                      <option value="50">both the same height</option>
+                      <option value="60">top 60 % · bottom 40 %</option>
+                      <option value="70">top 70 % · bottom 30 %</option>
                     </select>
                   </template>
                 </div>
@@ -111,119 +112,119 @@
             </div>
 
             <div class="col">
-              <label for="hmodus">Helligkeit</label>
+              <label for="hmodus">Brightness</label>
               <select id="hmodus" x-model.number="eHellModus">
-                <option value="0">fester Wert</option>
-                <option value="1">über einen Datenpunkt geschaltet</option>
+                <option value="0">fixed value</option>
+                <option value="1">switched by a data point</option>
               </select>
 
               <template x-if="Number(eHellModus) === 0">
                 <div>
-                  <label for="hell">Helligkeit (<span x-text="eHell"></span> %)</label>
+                  <label for="hell">Brightness (<span x-text="eHell"></span> %)</label>
                   <input id="hell" type="range" min="0" max="100" x-model.number="eHell" />
                 </div>
               </template>
 
               <template x-if="Number(eHellModus) === 1">
                 <div>
-                  <label for="hurl">Adresse des Schalters</label>
+                  <label for="hurl">Address of the switch</label>
                   <input id="hurl" type="url" :maxlength="limits.url" x-model="eHellUrl"
                          placeholder="http://192.0.2.10:8082/rest-api/v1/state/…/plain" />
-                  <label for="hfield">Feld (leer = ganze Antwort)</label>
+                  <label for="hfield">Field (empty = whole answer)</label>
                   <input id="hfield" type="text" :maxlength="limits.field" x-model="eHellField" />
-                  <label for="hsec">Wie oft abfragen? (Sekunden)</label>
+                  <label for="hsec">How often to query? (seconds)</label>
                   <input id="hsec" type="number" min="5" max="3600" x-model.number="eHellSec" />
-                  <label for="han">Helligkeit bei „an" (<span x-text="eHellAn"></span> %)</label>
+                  <label for="han">Brightness for “on” (<span x-text="eHellAn"></span> %)</label>
                   <input id="han" type="range" min="0" max="100" x-model.number="eHellAn" />
-                  <label for="haus">Helligkeit bei „aus" (<span x-text="eHellAus"></span> %)</label>
+                  <label for="haus">Brightness for “off” (<span x-text="eHellAus"></span> %)</label>
                   <input id="haus" type="range" min="0" max="100" x-model.number="eHellAus" />
                   <p class="small muted">
-                    Als „an" gelten <code>true</code>, <code>on</code>, <code>an</code> und jede
-                    Zahl außer 0. Alles andere zählt als „aus". Antwortet der Datenpunkt nicht,
-                    bleibt der zuletzt bekannte Zustand stehen.
+                    These count as “on”: <code>true</code>, <code>on</code>, <code>an</code> and
+                    every number except 0. Everything else counts as “off”. If the data point does
+                    not answer, the last known state stays.
                   </p>
                 </div>
               </template>
 
               <label style="margin-top: 14px">
                 <input type="checkbox" x-model="eNachtAn" style="width:auto" />
-                Nachts dunkler stellen
+                Darker at night
               </label>
               <template x-if="eNachtAn">
                 <div>
-                  <label for="nvon">Ab Uhrzeit</label>
+                  <label for="nvon">From</label>
                   <select id="nvon" x-model.number="eNachtVon">
                     <template x-for="h in 24" :key="h">
                       <option :value="h - 1" x-text="(h - 1) + ':00'"></option>
                     </template>
                   </select>
-                  <label for="nbis">Bis Uhrzeit</label>
+                  <label for="nbis">Until</label>
                   <select id="nbis" x-model.number="eNachtBis">
                     <template x-for="h in 24" :key="h">
                       <option :value="h - 1" x-text="(h - 1) + ':00'"></option>
                     </template>
                   </select>
-                  <label for="nhell">Helligkeit nachts (<span x-text="eNachtHell"></span> %)</label>
+                  <label for="nhell">Brightness at night (<span x-text="eNachtHell"></span> %)</label>
                   <input id="nhell" type="range" min="0" max="100" x-model.number="eNachtHell" />
                   <p class="small muted" x-show="Number(eNachtHell) === 0">
-                    0 % schaltet das Display in dieser Zeit ganz aus.
+                    0 % turns the display off completely during this time.
                   </p>
                   <p class="small muted" x-show="Number(eNachtVon) === Number(eNachtBis)">
-                    Gleiche Anfangs- und Endzeit heißt: kein Nachtmodus.
+                    The same start and end means: no night mode.
                   </p>
                 </div>
               </template>
             </div>
 
             <div class="col">
-              <label for="cw">Farbe bei Warnung</label>
+              <label for="cw">Color for a warning</label>
               <input id="cw" type="color" x-model="eWarnHex" />
-              <label for="ca">Farbe bei Alarm</label>
+              <label for="ca">Color for an alarm</label>
               <input id="ca" type="color" x-model="eAlarmHex" />
               <p class="small muted">
-                Gilt für alle Werte — ein Alarm soll überall gleich aussehen.
+                Applies to all values. An alarm should look the same everywhere.
               </p>
             </div>
           </div>
 
           <hr />
           <div class="action-row">
-            <button class="btn" @click="einstellungenSpeichern()">Speichern</button>
-            <button class="btn ghost" @click="zeigtEinstellungen = false; fehler = ''">Abbrechen</button>
+            <button class="btn" @click="einstellungenSpeichern()">Save</button>
+            <button class="btn ghost" @click="zeigtEinstellungen = false; fehler = ''">Cancel</button>
           </div>
         </div>
 
         <!-- ---------- Assistent ---------- -->
         <div x-show="modus === 'assistent'">
-          <h2>Neuer Wert — Schritt <span x-text="schritt"></span> von 5</h2>
+          <h2>New value, step <span x-text="schritt"></span> of 5</h2>
 
           <!-- Schritt 1: Adresse + Test -->
           <div x-show="schritt === 1">
-            <h3>Woher kommt der Wert?</h3>
-            <label for="url">Adresse (muss mit http:// beginnen)</label>
+            <h3>Where does the value come from?</h3>
+            <label for="url">Address (has to start with http://)</label>
             <input id="url" type="url" :maxlength="limits.url" x-model="entwurf.url"
                    placeholder="http://192.0.2.10:8082/rest-api/v1/state/…/plain" />
             <p class="muted small">
-              Endet die Adresse auf <code>/plain</code>, ist die Antwort direkt der Wert –
-              dann entfällt die Feldauswahl.
+              If the address ends with <code>/plain</code>, the answer is the value itself and you
+              do not have to choose a field.
             </p>
             <div class="action-row">
               <button class="btn" @click="testen()" :disabled="testLaeuft">
-                <span x-show="!testLaeuft">Testen</span>
-                <span x-show="testLaeuft">Das Gerät ruft ab …</span>
+                <span x-show="!testLaeuft">Test</span>
+                <span x-show="testLaeuft">The device is fetching it …</span>
               </button>
             </div>
 
             <template x-if="testErgebnis">
               <div style="margin-top: 12px">
                 <p class="small" :class="testErgebnis.ok ? 'ok' : 'err'">
-                  <span x-show="testErgebnis.ok">Das Gerät hat die Adresse erreicht.</span>
+                  <span x-show="testErgebnis.ok">The device has reached the address.</span>
                   <span x-show="!testErgebnis.ok">
-                    Fehlgeschlagen:
-                    <span x-text="testErgebnis.error || ('HTTP ' + testErgebnis.httpStatus)"></span>
+                    Failed:
+                    <span x-text="T(testErgebnis.error) || ('HTTP ' + testErgebnis.httpStatus)"></span>
                   </span>
                 </p>
-                <label x-show="testErgebnis.preview">Antwort (gekürzt)</label>
+                <label x-show="testErgebnis.preview">Answer (shortened)</label>
                 <pre x-show="testErgebnis.preview" x-text="testErgebnis.preview"></pre>
               </div>
             </template>
@@ -231,9 +232,9 @@
 
           <!-- Schritt 2: Feld wählen -->
           <div x-show="schritt === 2">
-            <h3>Welches Feld soll angezeigt werden?</h3>
+            <h3>Which field should be shown?</h3>
             <p class="muted small" x-show="!testErgebnis || (testErgebnis.fields || []).length === 0">
-              Die Antwort enthält kein JSON-Objekt – die gesamte Antwort wird als Wert verwendet.
+              The answer is not a JSON object, the whole answer is used as the value.
             </p>
             <div class="list" x-show="testErgebnis && (testErgebnis.fields || []).length > 0">
               <template x-for="f in (testErgebnis?.fields || [])" :key="f">
@@ -241,8 +242,8 @@
                   <span x-text="f"></span>
                   <button class="btn" @click="feldWaehlen(f)"
                           :class="entwurf.field === f ? 'btn act' : 'btn'">
-                    <span x-show="entwurf.field === f">gewählt</span>
-                    <span x-show="entwurf.field !== f">wählen</span>
+                    <span x-show="entwurf.field === f">chosen</span>
+                    <span x-show="entwurf.field !== f">choose</span>
                   </button>
                 </div>
               </template>
@@ -251,21 +252,21 @@
 
           <!-- Schritt 3: Beschriftung -->
           <div x-show="schritt === 3">
-            <h3>Wie soll der Wert heißen?</h3>
-            <label for="label">Beschriftung</label>
+            <h3>What should the value be called?</h3>
+            <label for="label">Label</label>
             <input id="label" type="text" x-model="entwurf.label" :maxlength="limits.label"
-                   placeholder="z. B. Verbrauch" />
-            <label for="unit">Einheit (optional)</label>
+                   placeholder="e.g. Consumption" />
+            <label for="unit">Unit (optional)</label>
             <input id="unit" type="text" x-model="entwurf.unit" :maxlength="limits.unit"
-                   placeholder="z. B. W" />
-            <label for="dec">Nachkommastellen</label>
+                   placeholder="e.g. W" />
+            <label for="dec">Decimal places</label>
             <select id="dec" x-model.number="entwurf.decimals">
               <option value="0">0</option>
               <option value="1">1</option>
               <option value="2">2</option>
               <option value="3">3</option>
             </select>
-            <label for="refresh">Wie oft abrufen? (Sekunden, 5 bis 3600)</label>
+            <label for="refresh">How often to fetch? (seconds, 5 to 3600)</label>
             <input id="refresh" type="number" min="5" max="3600" x-model.number="entwurf.refreshSec" />
           </div>
 
@@ -277,33 +278,33 @@
              zweimal in dieser Datei, mit dem Hinweis, Aenderungen von Hand
              mitzuziehen -- eine Anleitung zum Auseinanderlaufen. -->
         <div x-show="(modus === 'assistent' && schritt === 4) || modus === 'aendern'">
-          <h3 x-show="modus === 'assistent'">Wie soll es aussehen?</h3>
+          <h3 x-show="modus === 'assistent'">What should it look like?</h3>
           <div class="row">
             <div class="col">
-              <label for="page">Seite</label>
+              <label for="page">Page</label>
               <select id="page" x-model.number="entwurf.page"
                       @change="entwurf.pos = ersterFreierPlatz(Number(entwurf.page))">
                 <template x-for="s in limits.pages" :key="s">
                   <option :value="s" x-text="s"></option>
                 </template>
               </select>
-              <label for="pos">Platz auf der Seite</label>
+              <label for="pos">Place on the page</label>
               <select id="pos" x-model.number="entwurf.pos">
                 <template x-for="p in (maxPos(Number(entwurf.page)) + 1)" :key="p">
                   <option :value="p - 1" x-text="p"></option>
                 </template>
               </select>
-              <label for="anz">Darstellung</label>
+              <label for="anz">Shown as</label>
               <select id="anz" x-model.number="entwurf.anzeige">
-                <option value="0">nur Zahl</option>
-                <option value="1">nur Balken</option>
-                <option value="2">Balken mit Zahl</option>
+                <option value="0">number only</option>
+                <option value="1">bar only</option>
+                <option value="2">bar with number</option>
               </select>
               <template x-if="zeigtBalken()">
                 <div>
-                  <label for="bmin">Balken-Anfang</label>
+                  <label for="bmin">Start of the bar</label>
                   <input id="bmin" type="number" step="any" x-model.number="entwurf.barMin" />
-                  <label for="bmax">Balken-Ende</label>
+                  <label for="bmax">End of the bar</label>
                   <input id="bmax" type="number" step="any" x-model.number="entwurf.barMax" />
                 </div>
               </template>
@@ -319,16 +320,16 @@
               </template>
               <label>
                 <input type="checkbox" x-model="entwurf.einheitDaneben" style="width:auto" />
-                Einheit neben dem Wert
+                Unit next to the value
               </label>
-              <label for="color">Farbe</label>
+              <label for="color">Color</label>
               <input id="color" type="color" x-model="entwurf.colorHex" />
             </div>
             <div class="col">
-              <label>Vorschau (so groß wie das Display)</label>
+              <label>Preview (as large as the display)</label>
               <div class="preview">
                 <div class="pv-label" :style="`font-size:${vorschauPx('labelSize')}px`"
-                     x-text="entwurf.label || 'Beschriftung'"></div>
+                     x-text="entwurf.label || T('Label')"></div>
                 <div class="pv-zeile" x-show="zeigtZahl()">
                   <div class="pv-value"
                        :style="`font-size:${vorschauPx('wertSize')}px;color:${entwurf.colorHex}`"
@@ -350,21 +351,21 @@
         </div>
 
         <div x-show="(modus === 'assistent' && schritt === 5) || modus === 'aendern'">
-          <h3>Wann soll gewarnt werden?</h3>
+          <h3>When should it warn?</h3>
           <p class="muted small">
-            Leer lassen heißt: keine Grenze. Ein Alarm zieht die betroffene Seite nach vorn.
+            Empty means no limit. An alarm brings its page to the front.
           </p>
           <div class="row">
             <div class="col">
-              <label for="wa">Warnung ab (über)</label>
+              <label for="wa">Warning above</label>
               <input id="wa" type="number" step="any" x-model="entwurf.warnAbove" />
-              <label for="aa">Alarm ab (über)</label>
+              <label for="aa">Alarm above</label>
               <input id="aa" type="number" step="any" x-model="entwurf.alarmAbove" />
             </div>
             <div class="col">
-              <label for="wb">Warnung ab (unter)</label>
+              <label for="wb">Warning below</label>
               <input id="wb" type="number" step="any" x-model="entwurf.warnBelow" />
-              <label for="ab">Alarm ab (unter)</label>
+              <label for="ab">Alarm below</label>
               <input id="ab" type="number" step="any" x-model="entwurf.alarmBelow" />
             </div>
           </div>
@@ -374,10 +375,10 @@
         <div x-show="modus === 'assistent'">
           <hr />
           <div class="action-row">
-            <button class="btn" @click="zurueck()" x-show="schritt > 1">Zurück</button>
-            <button class="btn" @click="weiter()" x-show="schritt < 5">Weiter</button>
-            <button class="btn" @click="speichern()" x-show="schritt === 5">Speichern</button>
-            <button class="btn ghost" @click="abbrechen()">Abbrechen</button>
+            <button class="btn" @click="zurueck()" x-show="schritt > 1">Back</button>
+            <button class="btn" @click="weiter()" x-show="schritt < 5">Next</button>
+            <button class="btn" @click="speichern()" x-show="schritt === 5">Save</button>
+            <button class="btn ghost" @click="abbrechen()">Cancel</button>
           </div>
         </div>
 
@@ -386,38 +387,38 @@
         <!-- Aendern: nur die Felder, die der Assistent in den Schritten 1 bis 3
              abfragt. Darstellung und Schwellwerte stehen oben, gemeinsam fuer beide. -->
         <div x-show="modus === 'aendern'">
-          <h2>Wert ändern</h2>
+          <h2>Edit value</h2>
           <div class="row">
             <div class="col">
               <label>
                 <input type="checkbox" x-model="entwurf.enabled" style="width:auto" />
-                Wert anzeigen
+                Show this value
               </label>
-              <label for="e-url">Adresse</label>
+              <label for="e-url">Address</label>
               <input id="e-url" type="url" :maxlength="limits.url" x-model="entwurf.url" />
               <div class="action-row">
-                <button class="btn" @click="testen()" :disabled="testLaeuft">Testen</button>
+                <button class="btn" @click="testen()" :disabled="testLaeuft">Test</button>
               </div>
               <template x-if="testErgebnis">
                 <p class="small" :class="testErgebnis.ok ? 'ok' : 'err'"
-                   x-text="testErgebnis.ok ? 'Erreichbar.' : (testErgebnis.error || 'Nicht erreichbar')"></p>
+                   x-text="testErgebnis.ok ? T('Reachable.') : T(testErgebnis.error || 'Not reachable')"></p>
               </template>
 
-              <label for="e-field">Feld (leer = ganze Antwort)</label>
+              <label for="e-field">Field (empty = whole answer)</label>
               <input id="e-field" type="text" x-model="entwurf.field" :maxlength="limits.field" />
-              <label for="e-label">Beschriftung</label>
+              <label for="e-label">Label</label>
               <input id="e-label" type="text" x-model="entwurf.label" :maxlength="limits.label" />
             </div>
             <div class="col">
-              <label for="e-unit">Einheit</label>
+              <label for="e-unit">Unit</label>
               <input id="e-unit" type="text" x-model="entwurf.unit" :maxlength="limits.unit" />
-              <label for="e-dec">Nachkommastellen</label>
+              <label for="e-dec">Decimal places</label>
               <select id="e-dec" x-model.number="entwurf.decimals">
                 <template x-for="n in (limits.decimalsMax + 1)" :key="n">
                   <option :value="n - 1" x-text="n - 1"></option>
                 </template>
               </select>
-              <label for="e-refresh">Abrufintervall (s)</label>
+              <label for="e-refresh">Fetch interval (s)</label>
               <input id="e-refresh" type="number" :min="limits.refreshMin" :max="limits.refreshMax"
                      x-model.number="entwurf.refreshSec" />
             </div>
@@ -425,9 +426,9 @@
 
           <hr />
           <div class="action-row">
-            <button class="btn" @click="speichern()">Speichern</button>
-            <button class="btn danger" @click="loeschen(entwurf.index)">Löschen</button>
-            <button class="btn ghost" @click="abbrechen()">Abbrechen</button>
+            <button class="btn" @click="speichern()">Save</button>
+            <button class="btn danger" @click="loeschen(entwurf.index)">Delete</button>
+            <button class="btn ghost" @click="abbrechen()">Cancel</button>
           </div>
         </div>
       </section>

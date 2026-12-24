@@ -27,14 +27,14 @@ int main() {
 
     // Die Meldungen muessen die Richtung benennen und sagen, dass nichts geschrieben wurde.
     const char* t1 = abbildFehlertext(ABBILD_DATEISYSTEM, ABBILD_FIRMWARE);
-    PRUEFE(strstr(t1, "Firmware-Abbild") != nullptr);
-    PRUEFE(strstr(t1, "nichts geschrieben") != nullptr);
+    PRUEFE(strstr(t1, "a firmware image") != nullptr);
+    PRUEFE(strstr(t1, "Nothing has been written") != nullptr);
     const char* t2 = abbildFehlertext(ABBILD_FIRMWARE, ABBILD_DATEISYSTEM);
-    PRUEFE(strstr(t2, "Oberflaeche") != nullptr);
-    PRUEFE(strstr(t2, "nichts geschrieben") != nullptr);
+    PRUEFE(strstr(t2, "the web interface") != nullptr);
+    PRUEFE(strstr(t2, "Nothing has been written") != nullptr);
     PRUEFE(strcmp(t1, t2) != 0);
     const char* t3 = abbildFehlertext(ABBILD_UNBEKANNT, ABBILD_FIRMWARE);
-    PRUEFE(strstr(t3, "weder") != nullptr);
+    PRUEFE(strstr(t3, "neither") != nullptr);
 
     printf("OK\n");
     return 0;

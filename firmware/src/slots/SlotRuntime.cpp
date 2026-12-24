@@ -106,7 +106,7 @@ auto abrufen(const char* url, int& httpStatus, char* koerper, size_t koerperSize
     }
 
     if (WiFi.status() != WL_CONNECTED) {
-        setErr(fehler, fehlerSize, "kein WLAN");
+        setErr(fehler, fehlerSize, "no Wi-Fi");
         return false;
     }
 
@@ -130,7 +130,7 @@ auto abrufen(const char* url, int& httpStatus, char* koerper, size_t koerperSize
     http.setReuse(true);
 
     if (!http.begin(client, url)) {
-        setErr(fehler, fehlerSize, "Adresse nicht verwendbar");
+        setErr(fehler, fehlerSize, "the address cannot be used");
         return false;
     }
 
@@ -140,7 +140,7 @@ auto abrufen(const char* url, int& httpStatus, char* koerper, size_t koerperSize
         if (httpStatus > 0) {
             snprintf(msg, sizeof(msg), "HTTP %d", httpStatus);
         } else {
-            snprintf(msg, sizeof(msg), "keine Antwort (%d)", httpStatus);
+            snprintf(msg, sizeof(msg), "no answer (%d)", httpStatus);
         }
         setErr(fehler, fehlerSize, msg);
         http.end();
@@ -155,11 +155,11 @@ auto abrufen(const char* url, int& httpStatus, char* koerper, size_t koerperSize
     http.end();
 
     if (ergebnis < 0) {
-        setErr(fehler, fehlerSize, "Antwort unvollstaendig");
+        setErr(fehler, fehlerSize, "the answer is incomplete");
         return false;
     }
     if (puffer.laenge() == 0) {
-        setErr(fehler, fehlerSize, "leere Antwort");
+        setErr(fehler, fehlerSize, "empty answer");
         return false;
     }
     return true;
@@ -318,7 +318,7 @@ void SlotRuntime::update() {
 auto SlotRuntime::probe(const char* url, int& httpStatus, char* preview, size_t previewSize,
                         char* fehler, size_t fehlerSize) -> bool {
     if (!slotUrlValid(url)) {
-        setErr(fehler, fehlerSize, "Adresse ungueltig (nur http://)");
+        setErr(fehler, fehlerSize, "Address is not valid (only http://)");
         return false;
     }
     return abrufen(url, httpStatus, preview, previewSize, fehler, fehlerSize);

@@ -78,7 +78,13 @@ for CXX in $UEBERSETZER; do
         -I "$BASIS/firmware/include" -I "$BASIS/tests/host/attrappe" \
         "$BASIS/tests/host/test_securestorage.cpp" -o "$TMP/securestorage"
     "$TMP/securestorage"
-    echo "Host-Tests: 7x OK mit $(basename "$CXX") (Sanitizer, Warnungen als Fehler)"
+    # Welche Sprache das Display nach einem Update spricht, entscheidet ConfigManager::load().
+    "$CXX" -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined \
+        -fno-omit-frame-pointer -DARDUINOJSON_ENABLE_ARDUINO_STRING=1 -I "$ARDUINOJSON" \
+        -I "$BASIS/firmware/include" -I "$BASIS/tests/host/attrappe" \
+        "$BASIS/tests/host/test_displaysprache.cpp" -o "$TMP/displaysprache"
+    "$TMP/displaysprache"
+    echo "Host-Tests: 8x OK mit $(basename "$CXX") (Sanitizer, Warnungen als Fehler)"
 done
 
 # EINE Autoritaet fuer die Grenzwerte: Die Firmware druckt sie, der Mock haelt sie als
@@ -153,6 +159,7 @@ node "$BASIS/tests/web/test_anmeldung_hinweis.mjs"
 # Eingabepruefung wie am Geraet: Bytes statt Zeichen, nur darstellbare Zeichen (N6).
 node "$BASIS/tests/web/test_slots_eingabe.mjs"
 # Der Geraetekasten auf der Werte-Seite: Adresse, WLAN, Firmware, Uhrzeit, Speicher (E11).
+node "$BASIS/tests/web/test_sprache.mjs"
 node "$BASIS/tests/web/test_geraetekasten.mjs"
 
 # Erkennung der Abbild-Art auf der Update-Seite -- gegen die echten Abbilder

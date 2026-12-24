@@ -33,6 +33,7 @@
 #include "slots/SlotRuntime.h"
 #include "slots/SlotStore.h"
 #include "display/DisplayManager.h"
+#include "display/anzeigetext.h"
 #include "web/Webserver.h"
 #include "web/Api.h"
 #include "ntp/NTPClient.h"
@@ -115,7 +116,7 @@ void setup() {
 
     step++;
 
-    DisplayManager::drawTextWrapped(LOADING_BAR_TEXT_X, LOADING_BAR_TEXT_Y, "Starting...", 2, LCD_WHITE, LCD_BLACK,
+    DisplayManager::drawTextWrapped(LOADING_BAR_TEXT_X, LOADING_BAR_TEXT_Y, anzeigeText("Starting ...", "Startet ..."), 2, LCD_WHITE, LCD_BLACK,
                                     true);
     DisplayManager::drawLoadingBar((float)step / TOTAL_STEPS, LOADING_BAR_Y);
     step++;
@@ -156,7 +157,7 @@ void setup() {
                 // Scheitert schon das Umbenennen, ist das Dateisystem selbst verdaechtig.
                 // Der naechste Speichervorgang wuerde die kaputte Datei ersetzen, ohne
                 // dass sie jemand gesehen hat -- das gehoert ins Protokoll.
-                Logger::error("Beschaedigte Konfiguration liess sich nicht beiseitelegen",
+                Logger::error("The damaged configuration could not be put aside",
                               "Slots");
             }
             // Im RAM gelten ab jetzt die Standardwerte. Die genullte Config waere
@@ -164,8 +165,8 @@ void setup() {
             // obwohl nur eine Datei kaputt ist.
             SlotStore::defaults(g_slotConfig);
             SlotApi::setLadeWarnung(
-                "Die gespeicherte Konfiguration war unlesbar und wurde beiseitegelegt "
-                "(/slots.json.defekt). Es gelten Standardwerte.");
+                "The saved configuration was not readable and has been put aside "
+                "(/slots.json.defekt). The defaults apply.");
         }
     }
     SlotApi::begin(&g_slotConfig);
@@ -175,8 +176,8 @@ void setup() {
     // die Meldung ausschliessen.
     if (ausSicherungGeladen) {
         SlotApi::setLadeWarnung(
-            "Die Hauptdatei der Einrichtung fehlte; die Werte stammen aus der "
-            "Zweitschrift. Bitte einmal pruefen und speichern.");
+            "The main file of your settings was missing, the values come from the "
+            "second copy. Please check them and save once.");
     }
     // Fehlt die Zweitschrift, wird sie angelegt -- ohne dass jemand etwas speichern
     // muss. Sonst waere der Schutz nach einem Firmware-Update genau so lange nicht
@@ -210,11 +211,11 @@ void setup() {
     // EEPROM, also im anderen Flash-Sektor, und ueberlebt damit ein Dateisystem, das
     // selbst der Verursacher ist.
     if (garNichtsDa && SlotApi::warSchonEingerichtet()) {
-        Logger::error("Eingerichtete Konfiguration ist verschwunden", "Slots");
+        Logger::error("The configuration has disappeared", "Slots");
         SlotApi::setLadeWarnung(
-            "Auf diesem Geraet war schon einmal etwas eingerichtet, es ist aber nichts "
-            "mehr vorhanden. Die Einrichtung ist offenbar verlorengegangen -- bitte aus "
-            "einer Sicherung wiederherstellen.");
+            "This device had been set up before, but nothing is left. "
+            "The settings have apparently been lost, "
+            "please restore them from a backup.");
     }
     SlotRuntime::begin(&g_slotConfig);
     SlotDisplay::begin(&g_slotConfig);

@@ -1,4 +1,7 @@
 document.addEventListener("alpine:init", () => {
+  // Vor dem Aufbau: Alpine kopiert die <template>-Inhalte, danach waere es zu spaet.
+  document.documentElement.lang = SPRACHE;
+  uebersetze(document.documentElement);
   Alpine.data("themeSwitcher", themeSwitcher);
   if (typeof otaUploadHandler !== "undefined")
     Alpine.data("otaUploadHandler", otaUploadHandler);

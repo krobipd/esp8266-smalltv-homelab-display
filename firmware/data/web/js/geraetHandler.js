@@ -26,13 +26,13 @@ function geraetHandler() {
           return;
         }
         if (!r.ok) {
-          this.fehler = "Gerätezustand nicht lesbar";
+          this.fehler = T("Device state not readable");
           return;
         }
         this.g = await r.json();
         this.fehler = "";
       } catch (e) {
-        this.fehler = "Gerät nicht erreichbar";
+        this.fehler = T("Device not reachable");
       }
     },
 
@@ -44,14 +44,14 @@ function geraetHandler() {
         return Math.floor(s / 3600) + " h " + Math.floor((s % 3600) / 60) + " min";
       }
       const tage = Math.floor(s / 86400);
-      return tage + (tage === 1 ? " Tag " : " Tagen ") + Math.floor((s % 86400) / 3600) + " h";
+      return T(tage === 1 ? "# day # h" : "# days # h", tage, Math.floor((s % 86400) / 3600));
     },
 
-    // Das Kürzel der Zeitzone aus der POSIX-Regel: "CET-1CEST,…" → "MEZ/MESZ".
+    // Das Kürzel der Zeitzone aus der POSIX-Regel: "CET-1CEST,…" → "CET/CEST", deutsch "MEZ/MESZ".
     zonenName() {
       const regel = String((this.g && this.g.zeitzone) || "");
       if (!regel) return "";
-      const namen = { CET: "MEZ", CEST: "MESZ", GMT: "GMT", BST: "BST", UTC: "UTC" };
+      const namen = SPRACHE === "de" ? { CET: "MEZ", CEST: "MESZ" } : {};
       const teile = regel.match(/^([A-Za-z]+)[^A-Za-z]*([A-Za-z]+)?/);
       if (!teile) return regel;
       const eins = namen[teile[1]] || teile[1];
@@ -66,10 +66,10 @@ function geraetHandler() {
       const g = this.g;
       if (!g) return "";
       const treffer = String(g.zeitStatus || "").match(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/);
-      if (!treffer) return g.zeitOk === false ? "fehlgeschlagen" : "";
+      if (!treffer) return g.zeitOk === false ? T("failed") : "";
       const heute = new Date().toISOString().slice(0, 10);
       const uhr = treffer[1] === heute ? treffer[2] : `${treffer[1]} ${treffer[2]}`;
-      return uhr + (g.zeitOk ? "" : " — fehlgeschlagen");
+      return uhr + (g.zeitOk ? "" : ", " + T("failed"));
     },
 
     // Nach Themen gruppiert, jede Angabe in einer eigenen Zeile. Was das Gerät nicht
@@ -78,41 +78,41 @@ function geraetHandler() {
     get gruppen() {
       const g = this.g;
       if (!g) return [];
-      const kb = (n) => (Number(n) / 1024).toFixed(1).replace(".", ",") + " KB";
+      const kb = (n) => (Number(n) / 1024).toFixed(1).replace(".", SPRACHE === "de" ? "," : ".") + " KB";
       const rohbau = [
         {
-          titel: "Netz",
+          titel: T("Network"),
           zeilen: [
-            { name: "Adresse", wert: g.ip },
-            { name: "WLAN", wert: g.ssid ? g.ssid + (g.rssi ? `, ${g.rssi} dBm` : "") : "" },
+            { name: T("Address"), wert: g.ip },
+            { name: T("Wi-Fi"), wert: g.ssid ? g.ssid + (g.rssi ? `, ${g.rssi} dBm` : "") : "" },
           ],
         },
         {
           titel: "Firmware",
           zeilen: [
             { name: "Version", wert: g.version },
-            { name: "Läuft seit", wert: g.uptimeSec === undefined ? "" : this.dauerText(g.uptimeSec) },
+            { name: T("Running for"), wert: g.uptimeSec === undefined ? "" : this.dauerText(g.uptimeSec) },
             {
-              name: "Speicher frei",
+              name: T("Free memory"),
               wert: g.freeHeap === undefined
                 ? ""
-                : `${kb(g.freeHeap)} (${Number(g.heapFrag) || 0} % fragmentiert)`,
+                : T("# (# % fragmented)", kb(g.freeHeap), Number(g.heapFrag) || 0),
             },
           ],
         },
         {
-          titel: "Uhrzeit",
+          titel: T("Time"),
           zeilen: [
-            { name: "Zuletzt gestellt", wert: this.uhrText() },
-            { name: "Zeitzone", wert: this.zonenName() },
+            { name: T("Last set"), wert: this.uhrText() },
+            { name: T("Time zone"), wert: this.zonenName() },
           ],
         },
         {
-          titel: "Anzeige",
+          titel: T("Display"),
           zeilen: [
-            { name: "Werte", wert: g.werte === undefined ? "" : `${g.werte} von ${g.maxWerte}` },
-            { name: "Seiten belegt", wert: g.seiten === undefined ? "" : `${g.seiten} von ${g.maxSeiten}` },
-            { name: "Drehung", wert: g.rotation === undefined ? "" : String(g.rotation) },
+            { name: T("Values"), wert: g.werte === undefined ? "" : T("# of #", g.werte, g.maxWerte) },
+            { name: T("Pages in use"), wert: g.seiten === undefined ? "" : T("# of #", g.seiten, g.maxSeiten) },
+            { name: T("Rotation"), wert: g.rotation === undefined ? "" : String(g.rotation) },
           ],
         },
       ];

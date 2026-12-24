@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Bildschirmdrehung</title>
+    <title>Screen</title>
     <link rel="stylesheet" href="./css/style.css" />
     <script src="./js/alpinejs.min.js" defer></script>
+    <script src="./js/texte.js"></script>
     <script src="./js/utils.js"></script>
     <script src="./js/themeSwitcher.js"></script>
     <script src="./js/rotationHandler.js"></script>
@@ -16,28 +17,28 @@
       <header id="header-placeholder"></header>
 
       <section x-data="rotationHandler()" x-init="init()">
-        <h2>Bildschirmdrehung</h2>
+        <h2>Screen rotation</h2>
 
-        <p>Ausrichtung wählen — sie wird sofort übernommen.</p>
+        <p>Choose how the picture is turned. It takes effect immediately.</p>
 
-        <label for="screen-rotation">Ausrichtung</label>
+        <label for="screen-rotation">Orientation</label>
         <select
           id="screen-rotation"
           x-model.number="rotation"
           x-bind:disabled="loading"
         >
-          <option value="0">Hochkant (0)</option>
-          <option value="1">Quer rechts (1)</option>
-          <option value="2">Über Kopf (2)</option>
-          <option value="3">Quer links (3)</option>
-          <option value="4">Hochkant gespiegelt (4)</option>
-          <option value="5">Quer rechts gespiegelt (5)</option>
-          <option value="6">Über Kopf gespiegelt (6)</option>
-          <option value="7">Quer links gespiegelt (7)</option>
+          <option value="0">Upright (0)</option>
+          <option value="1">Turned right (1)</option>
+          <option value="2">Upside down (2)</option>
+          <option value="3">Turned left (3)</option>
+          <option value="4">Upright, mirrored (4)</option>
+          <option value="5">Turned right, mirrored (5)</option>
+          <option value="6">Upside down, mirrored (6)</option>
+          <option value="7">Turned left, mirrored (7)</option>
         </select>
 
         <small
-          >Die Stufen 4 bis 7 sind gespiegelte Varianten.</small
+          >Settings 4 to 7 are mirrored variants.</small
         >
 
         <div
@@ -49,18 +50,34 @@
             @click="saveRotation()"
             x-bind:disabled="loading"
           >
-            Übernehmen
+            Apply
           </button>
           <button
             type="button"
             @click="fetchRotation()"
             x-bind:disabled="loading"
           >
-            Aktualisieren
+            Refresh
           </button>
         </div>
 
         <p x-text="statusMsg"></p>
+
+        <h2>Language on the display</h2>
+        <p>
+          For the messages on the display itself. The language of this web interface is switched at the top, next to
+            the title.
+        </p>
+        <select
+          aria-label="Language on the display"
+          x-model="displaySprache"
+          @change="spracheSpeichern()"
+          x-bind:disabled="loading"
+        >
+          <option value="en">English</option>
+          <option value="de">Deutsch</option>
+        </select>
+        <p x-text="spracheMsg"></p>
       </section>
 
       <footer id="footer-placeholder"></footer>

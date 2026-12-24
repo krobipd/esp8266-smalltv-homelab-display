@@ -58,7 +58,7 @@ class NTPClient {
     uint8_t _maxRetries = 3;
     time_t _lastSync = 0;
     bool _lastOk = false;
-    String _lastStatus = "noch nicht synchronisiert";
+    String _lastStatus = "not synchronized yet";
     unsigned long _lastSyncAttemptMs = 0;
     bool _syncLaeuft = false;
     bool _jeVersucht = false;

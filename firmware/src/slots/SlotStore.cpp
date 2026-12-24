@@ -47,12 +47,12 @@ auto dateiLesen(const char* pfad, Config& out, char* errOut, size_t errSize,
 
     File f = LittleFS.open(pfad, "r");
     if (!f) {
-        setErr(errOut, errSize, "Konfiguration nicht lesbar");
+        setErr(errOut, errSize, "configuration not readable");
         return false;
     }
     if (f.size() == 0) {
         f.close();
-        setErr(errOut, errSize, "Konfigurationsdatei ist leer");
+        setErr(errOut, errSize, "configuration file is empty");
         return false;
     }
     // Obergrenze mit Sicherheitsabstand: Eine volle Konfiguration mit zwoelf Slots und
@@ -63,7 +63,7 @@ auto dateiLesen(const char* pfad, Config& out, char* errOut, size_t errSize,
     const size_t GROESSE_MAX = 16384;
     if (f.size() > GROESSE_MAX) {
         f.close();
-        setErr(errOut, errSize, "Konfigurationsdatei ist unplausibel gross");
+        setErr(errOut, errSize, "configuration file is implausibly large");
         return false;
     }
 
@@ -72,7 +72,7 @@ auto dateiLesen(const char* pfad, Config& out, char* errOut, size_t errSize,
     const DeserializationError e = deserializeJson(doc, f);
     f.close();
     if (e) {
-        setErr(errOut, errSize, "Konfiguration ist kein gueltiges JSON");
+        setErr(errOut, errSize, "configuration is not valid JSON");
         return false;
     }
 
@@ -139,7 +139,7 @@ auto SlotStore::load(Config& out, char* errOut, size_t errSize, bool* ausSicheru
         bool sicherungFehlt = false;
         if (dateiLesen(SICHERUNG_PATH, out, sicherungFehler, sizeof(sicherungFehler),
                        sicherungFehlt)) {
-            Logger::warn("Hauptdatei beschaedigt -- Konfiguration kommt aus der Zweitschrift",
+            Logger::warn("Main file damaged, the configuration comes from the second copy",
                          "Slots");
             beiseitelegen();
             if (ausSicherung != nullptr) {
@@ -159,7 +159,7 @@ auto SlotStore::load(Config& out, char* errOut, size_t errSize, bool* ausSicheru
     bool sicherungNichtDa = false;
     if (dateiLesen(SICHERUNG_PATH, out, sicherungFehler, sizeof(sicherungFehler),
                    sicherungNichtDa)) {
-        Logger::warn("Hauptdatei fehlt -- Konfiguration kommt aus der Zweitschrift", "Slots");
+        Logger::warn("Main file missing, the configuration comes from the second copy", "Slots");
         if (ausSicherung != nullptr) {
             *ausSicherung = true;
         }
@@ -170,7 +170,7 @@ auto SlotStore::load(Config& out, char* errOut, size_t errSize, bool* ausSicheru
     }
 
     defaults(out);
-    Logger::info("SlotStore: keine Konfiguration vorhanden, Standardwerte werden verwendet");
+    Logger::info("SlotStore: no configuration found, using the defaults");
     return true;
 }
 
@@ -178,7 +178,7 @@ auto SlotStore::sicherungSchreiben(const Config& cfg) -> bool {
     JsonDocument doc;
     configToDoc(cfg, doc);
     if (!jsonAtomarSchreiben(SICHERUNG_PATH, doc)) {
-        Logger::error("Zweitschrift konnte nicht geschrieben werden", "Slots");
+        Logger::error("Second copy could not be written", "Slots");
         return false;
     }
     return true;
@@ -191,7 +191,7 @@ auto SlotStore::save(const Config& cfg, char* errOut, size_t errSize) -> bool {
     JsonDocument doc;
     configToDoc(cfg, doc);
     if (!jsonAtomarSchreiben(CONFIG_PATH, doc)) {
-        setErr(errOut, errSize, "Konfiguration konnte nicht gespeichert werden");
+        setErr(errOut, errSize, "Configuration could not be saved");
         return false;
     }
     return true;

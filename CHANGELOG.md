@@ -2,6 +2,17 @@
 
 Always install the firmware first, then the file system. Since 0.3.0 your setup is kept when the file system is updated.
 
+## 0.6.0
+
+- The web interface is available in English and German. The language follows the browser and can be switched at the top
+- The messages on the display are available in both languages, too. Devices that are already set up stay German, new ones start in English. You can change it on the page "Screen", which used to be called "Drehung"
+- Error messages of the API and the log are now in English
+- Warnings about a damaged or lost setup are shown in full, before they were cut off after 95 characters
+- The guides for hardware, building, usage and the API are available in English and German
+- Links to Ko-fi and PayPal at the bottom of the web interface
+- The files in a release are now called `smalltv-firmware.bin` and `smalltv-littlefs.bin`
+- API addresses and stored settings are unchanged. Install both files, the firmware first
+
 ## 0.5.7
 
 - Fixed the storage diagnosis: `GET /api/v1/dateien` reported 334 KB of leftover data that did not exist

@@ -81,7 +81,7 @@ bool OtaAblauf::start(int modus, size_t gesamt, const char* md5) {
         Update.setMD5(md5);
     } else if (modus == U_FLASH) {
         Update.end();
-        merkeFehler("Pruefsumme fehlt -- Update-Seite neu laden oder curl mit X-Abbild-MD5");
+        merkeFehler("Checksum missing, reload the update page or use curl with X-Abbild-MD5");
         return false;
     }
     return true;
@@ -92,7 +92,7 @@ bool OtaAblauf::schreiben(const uint8_t* daten, size_t laenge) {
         return false;
     }
     if (g_abbruch) {
-        abbrechen("Update abgebrochen");
+        abbrechen("Update cancelled");
         return false;
     }
 
@@ -130,7 +130,7 @@ bool OtaAblauf::abschliessen() {
         return false;
     }
     g_laeuft = false;
-    g_meldung = String("Update OK (") + String((unsigned)g_geschrieben) + " Byte)";
+    g_meldung = String("Update OK (") + String((unsigned)g_geschrieben) + " bytes)";
     Logger::info(g_meldung.c_str(), "OTA");
     return true;
 }
@@ -146,7 +146,7 @@ void OtaAblauf::abbrechen(const char* grund) {
 
 void OtaAblauf::abbruchAnfordern() {
     g_abbruch = true;
-    g_meldung = "Abbruch angefordert";
+    g_meldung = "Cancelling requested";
 }
 
 bool OtaAblauf::abbruchAngefordert() { return g_abbruch; }

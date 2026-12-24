@@ -6,7 +6,7 @@
 
 **Macht die GeekMagic SmallTV-Ultra zum Homelab-Display: holt sich ihre Werte selbst, Einrichtung im Browser, kein Löten**
 
-**Release:** [![Release](https://img.shields.io/github/v/release/krobipd/esp8266-smalltv-homelab-display?sort=semver&label=Release&color=2ea44f)](https://github.com/krobipd/esp8266-smalltv-homelab-display/releases/latest) [![Downloads](https://img.shields.io/github/downloads/krobipd/esp8266-smalltv-homelab-display/total?label=Downloads&color=2ea44f)](https://github.com/krobipd/esp8266-smalltv-homelab-display/releases)
+**Release:** [![Release](https://img.shields.io/github/v/release/krobipd/esp8266-smalltv-homelab-display?sort=semver&label=Release&color=2ea44f)](https://github.com/krobipd/esp8266-smalltv-homelab-display/releases/latest) [![Downloads](https://img.shields.io/github/downloads/krobipd/esp8266-smalltv-homelab-display/smalltv-firmware.bin?label=Downloads&displayAssetName=false&color=2ea44f)](https://github.com/krobipd/esp8266-smalltv-homelab-display/releases)
 
 **Build:** [![Build](https://github.com/krobipd/esp8266-smalltv-homelab-display/actions/workflows/build.yml/badge.svg)](https://github.com/krobipd/esp8266-smalltv-homelab-display/actions/workflows/build.yml) ![ESP8266](https://img.shields.io/badge/ESP8266-240%C3%97240-E7352C?logo=espressif&logoColor=white) ![PlatformIO](https://img.shields.io/badge/PlatformIO-6.1-FF7F00?logo=platformio&logoColor=white) [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
@@ -22,7 +22,7 @@ Eigene Firmware für die **GeekMagic SmallTV-Ultra** (ESP8266, 240×240). Das Di
 ioBroker, einer eigenen API oder von jeder Adresse, die Text oder JSON liefert, und zeichnet sie selbst. Eingerichtet
 wird alles in einer Weboberfläche auf dem Gerät. Kein Server, der etwas hinschiebt, kein MQTT, keine Cloud.
 
-![Seite „Werte“](docs/img/values.png)
+![Seite „Werte“](docs/img/values.de.png)
 
 ## Was die Firmware kann
 
@@ -37,6 +37,7 @@ wird alles in einer Weboberfläche auf dem Gerät. Kein Server, der etwas hinsch
 - **Updates im Browser.** Das Gerät prüft jedes Abbild selbst, bevor es etwas schreibt.
 - **Die Einrichtung ist sicher.** Sie liegt doppelt auf dem Gerät, übersteht Updates und lässt sich als Datei sichern.
 - **Passwort auf Wunsch.** Ab Werk offen, ein leeres Passwort schaltet den Schutz wieder ab.
+- **Deutsch und Englisch**, in der Weboberfläche und bei den Meldungen auf dem Display.
 
 ## Voraussetzungen
 
@@ -53,12 +54,12 @@ wird alles in einer Weboberfläche auf dem Gerät. Kein Server, der etwas hinsch
 ## Installation
 
 1. Beide Dateien aus dem [aktuellen Release](https://github.com/krobipd/esp8266-smalltv-homelab-display/releases/latest)
-   laden: `smalltv-firmware-….bin` und `smalltv-littlefs-….bin`.
+   laden: `smalltv-firmware.bin` und `smalltv-littlefs.bin`.
 2. Update-Seite der Werksfirmware öffnen und **zuerst die Firmware**, dann das **Dateisystem** aufspielen. Ohne die zweite
-   Datei gibt es keine Weboberfläche. Stolpersteine und der Weg zurück: [BUILD.md](docs/BUILD.md).
+   Datei gibt es keine Weboberfläche. Stolpersteine und der Weg zurück: [BUILD.de.md](docs/BUILD.de.md).
 3. Mit dem WLAN `GeekMagic` verbinden (Passwort `smalltv123`), `http://192.168.4.1` öffnen und das eigene WLAN eintragen.
 4. Seite **Werte** öffnen, **Neuer Wert** wählen, Adresse eintragen und testen. Der Test läuft auf dem Gerät, damit steht
-   fest, dass es die Quelle erreicht: [USAGE.md](docs/USAGE.md).
+   fest, dass es die Quelle erreicht: [USAGE.de.md](docs/USAGE.de.md).
 
 Während ein Update geschrieben wird, nicht vom Strom trennen. Dieser Chip kann nicht zur vorherigen Firmware zurück.
 
@@ -74,10 +75,10 @@ Während ein Update geschrieben wird, nicht vom Strom trennen. Dieser Chip kann 
 
 | | |
 |---|---|
-| [HARDWARE.md](docs/HARDWARE.md) | Gerät, Chip, Speicheraufteilung, Grenzen |
-| [BUILD.md](docs/BUILD.md) | Bauen, Testen, Aufspielen |
-| [USAGE.md](docs/USAGE.md) | Erster Start, Werte, Seiten, Schwellen, Sicherung, Rettungsmodus |
-| [API.md](docs/API.md) | HTTP- und JSON-Schnittstelle |
+| [HARDWARE.de.md](docs/HARDWARE.de.md) | Gerät, Chip, Speicheraufteilung, Grenzen |
+| [BUILD.de.md](docs/BUILD.de.md) | Bauen, Testen, Aufspielen |
+| [USAGE.de.md](docs/USAGE.de.md) | Sprache, erster Start, Werte, Seiten, Schwellen, Sicherung, Rettungsmodus |
+| [API.de.md](docs/API.de.md) | HTTP- und JSON-Schnittstelle |
 
 ## Selbst bauen
 

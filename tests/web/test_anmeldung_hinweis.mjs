@@ -28,6 +28,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 sandbox.window = sandbox;
 vm.createContext(sandbox);
+vm.runInContext(readFileSync(join(basis, "firmware/data/web/js/texte.js"), "utf8"), sandbox);
 vm.runInContext(quelle, sandbox);
 
 const pruefe = (bedingung, text) => {

@@ -30,5 +30,8 @@ for s in ../../scripts/*.py; do
         || { echo "SYNTAXFEHLER: $s"; rc=1; }
 done
 
+# Beide Sprachen vollstaendig, Mock wortgleich mit der Firmware, Meldungen passen in ihre Puffer.
+python3 ../../../tools/check_texte.py || rc=1
+
 [ "$rc" -eq 0 ] && echo "Oberflaeche: Syntax OK ($(ls js/*.js | wc -l | tr -d ' ') JS-Dateien + Mock + Abnahmeskript + Build-Skripte)"
 exit "$rc"

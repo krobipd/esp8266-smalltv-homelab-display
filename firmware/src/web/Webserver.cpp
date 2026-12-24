@@ -76,7 +76,7 @@ void Webserver::ladeDateisystemKennung() {
     g_fsKennung[0] = 0;
     File f = LittleFS.open("/web/BUILD", "r");
     if (!f) {
-        Logger::info("Keine Dateisystem-Kennung (/web/BUILD) -- Cache haengt an der Version",
+        Logger::info("No file system ID (/web/BUILD), the cache depends on the version",
                      "Webserver");
         return;
     }
@@ -93,10 +93,10 @@ void Webserver::ladeDateisystemKennung() {
         }
     }
     if (g_fsKennung[0] == 0) {
-        Logger::warn("Dateisystem-Kennung unlesbar -- Cache haengt an der Version", "Webserver");
+        Logger::warn("File system ID not readable, the cache depends on the version", "Webserver");
         return;
     }
-    Logger::info((String("Dateisystem-Kennung: ") + g_fsKennung).c_str(), "Webserver");
+    Logger::info((String("File system ID: ") + g_fsKennung).c_str(), "Webserver");
 }
 
 void Webserver::baueEtag(char* out, size_t outSize, size_t dateiGroesse) {

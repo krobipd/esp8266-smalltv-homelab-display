@@ -571,6 +571,8 @@ auto DisplayManager::fremdZeichnungAbholen() -> bool {
     return war;
 }
 
+void DisplayManager::neuZeichnen() { g_fremdGezeichnet = true; }
+
 auto DisplayManager::meldung(const char* zeile1, const char* zeile2, float fortschritt) -> void {
     int constexpr textY = 60;
     int constexpr balkenY = 110;

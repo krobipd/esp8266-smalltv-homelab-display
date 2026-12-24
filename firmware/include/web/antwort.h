@@ -73,11 +73,11 @@ inline void sendeFehler(Webserver* webserver, int code, const char* text) {
 /// geantwortet -- der Aufrufer kehrt dann sofort zurueck, ohne selbst zu senden.
 inline bool leseJsonKoerper(Webserver* webserver, JsonDocument& doc) {
     if (!webserver->raw().hasArg("plain") || webserver->raw().arg("plain").length() == 0) {
-        sendeFehlerStatus(webserver, HTTP_CODE_BAD_REQUEST, "Anfrage ohne Inhalt");
+        sendeFehlerStatus(webserver, HTTP_CODE_BAD_REQUEST, "Request without content");
         return false;
     }
     if (deserializeJson(doc, webserver->raw().arg("plain"))) {
-        sendeFehlerStatus(webserver, HTTP_CODE_BAD_REQUEST, "Anfrage ist kein gueltiges JSON");
+        sendeFehlerStatus(webserver, HTTP_CODE_BAD_REQUEST, "Request is not valid JSON");
         return false;
     }
     return true;

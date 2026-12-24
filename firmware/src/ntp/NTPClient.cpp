@@ -103,7 +103,7 @@ void NTPClient::zeitzoneAnwenden(const char* tz) {
     const char* regel = (tz != nullptr && zeitzoneGueltig(tz)) ? tz : TZ_VORGABE;
     snprintf(g_zeitzone, sizeof(g_zeitzone), "%s", regel);
     setTZ(g_zeitzone);
-    Logger::info((String("Zeitzone: ") + g_zeitzone).c_str(), TAG);
+    Logger::info((String("Time zone: ") + g_zeitzone).c_str(), TAG);
 }
 
 const char* NTPClient::zeitzone() {
@@ -123,7 +123,7 @@ const char* NTPClient::zeitzone() {
 void NTPClient::begin(uint32_t syncIntervalSeconds, uint8_t maxRetries) {
     _syncIntervalSeconds = syncIntervalSeconds;
     _maxRetries = maxRetries;
-    _lastStatus = "noch nicht synchronisiert";
+    _lastStatus = "not synchronized yet";
 
     // Zeitzone setzen -- time() bleibt UTC, localtime() liefert Ortszeit.
     zeitzoneAnwenden(configManager.getZeitzone());
@@ -151,7 +151,7 @@ void NTPClient::starteSync() {
     _jeVersucht = true;
     _syncStartMs = millis();
     _versuch++;
-    _lastStatus = "Synchronisierung laeuft";
+    _lastStatus = "Synchronizing";
 }
 
 /**
@@ -169,14 +169,14 @@ void NTPClient::syncAbschliessen(bool ok) {
         _lastOk = true;
         std::array<char, STATUS_BUFFER_SIZE> buf;
         struct tm* tm_info = localtime(&now);
-        snprintf(buf.data(), buf.size(), "Synchronisiert: %04d-%02d-%02d %02d:%02d:%02d",
+        snprintf(buf.data(), buf.size(), "Synchronized: %04d-%02d-%02d %02d:%02d:%02d",
                  tm_info->tm_year + TM_YEAR_BASE, tm_info->tm_mon + 1, tm_info->tm_mday,
                  tm_info->tm_hour, tm_info->tm_min, tm_info->tm_sec);
         _lastStatus = buf.data();
         Logger::info(_lastStatus.c_str(), TAG);
     } else {
         _lastOk = false;
-        _lastStatus = "Synchronisierung fehlgeschlagen";
+        _lastStatus = "Synchronization failed";
         Logger::error("NTP sync failed after retries", TAG);
     }
 }
@@ -224,7 +224,7 @@ void NTPClient::loop() {
         // Nur beim Zustandswechsel setzen: loop() laeuft zigtausendmal je Sekunde,
         // und eine String-Zuweisung in jedem Durchlauf waere reine CPU-Verschwendung.
         if (!_offlineGemeldet) {
-            _lastStatus = "kein Netzwerk";
+            _lastStatus = "no network";
             _offlineGemeldet = true;
         }
         return;
@@ -267,7 +267,7 @@ void NTPClient::syncAnstossen() {
  */
 auto NTPClient::syncNow() -> bool {
     if (!WiFiManager::isConnected()) {
-        _lastStatus = "kein Netzwerk";
+        _lastStatus = "no network";
         _lastOk = false;
 
         Logger::warn("Manual NTP sync requested but network is unavailable", TAG);
