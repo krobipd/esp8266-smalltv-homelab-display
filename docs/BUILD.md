@@ -16,8 +16,8 @@ pio run                 # firmware    -> .pio/build/esp12e/firmware.bin
 pio run -t buildfs      # file system -> .pio/build/esp12e/littlefs.bin
 ```
 
-The version comes from **`firmware/VERSION`** (not from git). `scripts/git_version.py` turns it into
-`include/project_version.h` before every build. The cache identifier of the files served by the device
+The version comes from **`firmware/VERSION`** (not from git). `scripts/git_version.py` passes it to every
+build as the macro `PROJECT_VER`. The cache identifier of the files served by the device
 depends on the content of the file system instead: every changed web interface gets a new one when it is
 built.
 

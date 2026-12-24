@@ -17,7 +17,7 @@ pio run -t buildfs      # Dateisystem -> .pio/build/esp12e/littlefs.bin
 ```
 
 Die Version kommt aus **`firmware/VERSION`** (nicht aus git). `scripts/git_version.py`
-erzeugt daraus vor jedem Build `include/project_version.h`. Die Cache-Kennung der
+reicht sie als Makro `PROJECT_VER` in jeden Build. Die Cache-Kennung der
 ausgelieferten Dateien hängt dagegen am Inhalt des Dateisystems: Jede geänderte Oberfläche
 bekommt beim Bauen von selbst eine neue.
 
